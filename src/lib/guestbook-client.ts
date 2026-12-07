@@ -14,11 +14,15 @@ type GuestbookSubmission = {
   name: string;
   message: string;
   website: string | undefined;
+  // Spam traps: hidden honeypot value and ms the form was on screen.
+  hp: string;
+  elapsedMs: number;
 };
 
 type GuestbookReplySubmission = {
   message: string;
   parentId: number;
+  hp?: string;
 };
 
 type GuestbookErrorBody = {
@@ -92,6 +96,8 @@ export const readGuestbookSubmission = (
     name: (formData.get("name") ?? "").toString().trim(),
     message: (formData.get("message") ?? "").toString().trim(),
     website: website || undefined,
+    hp: (formData.get("homepage") ?? "").toString(),
+    elapsedMs: Date.now() - Number(form.dataset.renderedAt || Date.now()),
   };
 };
 

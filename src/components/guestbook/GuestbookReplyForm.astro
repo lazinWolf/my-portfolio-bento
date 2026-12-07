@@ -15,6 +15,19 @@ import { GUESTBOOK_INPUT_CLASS as inputClasses } from "../../lib/guestbook";
       placeholder="Write a reply..."></textarea>
   </label>
 
+  <div
+    aria-hidden="true"
+    style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"
+  >
+    <input
+      type="text"
+      name="homepage"
+      tabindex="-1"
+      autocomplete="off"
+      aria-hidden="true"
+    />
+  </div>
+
   <p data-form-error class="text-red-400 text-xs hidden"></p>
 
   <div class="self-end">

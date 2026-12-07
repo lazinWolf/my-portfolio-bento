@@ -11,24 +11,25 @@ import { invalidateGuestbook } from "../../lib/guestbook-cache";
 import { isGuestbookAdmin } from "../../lib/guestbook-auth";
 import { ENTRIES_PER_PAGE } from "../../lib/guestbook";
 import { SITE } from "../../site-config";
-
-const errorResponse = (error: string, status: number): Response =>
-  new Response(JSON.stringify({ error }), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-
-const isHttpUrl = (value: string): boolean => {
-  try {
-    return ["http:", "https:"].includes(new URL(value).protocol);
-  } catch {
-    return false;
-  }
-};
+import { getSecret } from "astro:env/server";
+import {
+  cleanId,
+  cleanMessage,
+  cleanName,
+  cleanWebsite,
+  clientKey,
+  enforceRateLimit,
+  errorResponse,
+  httpErrorResponse,
+  jsonResponse,
+  looksLikeBot,
+  parsePage,
+  readBody,
+} from "../../lib/guestbook-validate";
 
 export const GET: APIRoute = async ({ url }) => {
   try {
-    const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10));
+    const page = parsePage(url.searchParams.get("page"));
 
     const [[{ total }], entries] = await Promise.all([
       db
@@ -65,9 +66,15 @@ export const GET: APIRoute = async ({ url }) => {
   }
 };
 
-export const POST: APIRoute = async ({ request, cache, cookies }) => {
+export const POST: APIRoute = async ({
+  request,
+  cache,
+  cookies,
+  clientAddress,
+}) => {
   try {
-    const { name, message, website, parentId } = await request.json();
+    const body = await readBody(request);
+    const message = cleanMessage(body.message);
 
     let author: {
       name: string;
@@ -75,13 +82,17 @@ export const POST: APIRoute = async ({ request, cache, cookies }) => {
       parentId?: number;
     };
 
-    if (parentId !== undefined && parentId !== null) {
+    if (body.parentId !== undefined && body.parentId !== null) {
       if (!isGuestbookAdmin(cookies)) {
         return errorResponse("Log in to reply", 401);
       }
-      if (!message) return errorResponse("Message is required", 400);
-      if (!Number.isInteger(parentId) || parentId <= 0) {
-        return errorResponse("Invalid parentId", 400);
+      const parentId = cleanId(body.parentId, "parentId");
+      // Admin-authenticated: no rate limit or time trap, honeypot only.
+      if (typeof body.hp === "string" && body.hp.trim() !== "") {
+        return jsonResponse(
+          fakeEntry(SITE.author.fullName, message, parentId),
+          201,
+        );
       }
 
       const [parent] = await db
@@ -97,40 +108,52 @@ export const POST: APIRoute = async ({ request, cache, cookies }) => {
 
       author = { name: SITE.author.fullName, website: SITE.site.url, parentId };
     } else {
-      if (!name || !message) {
-        return errorResponse("Name and message are required", 400);
+      const name = cleanName(body.name);
+      const website = cleanWebsite(body.website);
+
+      enforceRateLimit(
+        "entry",
+        await clientKey(
+          request,
+          () => clientAddress,
+          getSecret("GUESTBOOK_ADMIN_SECRET"),
+        ),
+      );
+
+      // Spam trap: look successful, store nothing.
+      if (looksLikeBot(body)) {
+        return jsonResponse(fakeEntry(name, message, null, website), 201);
       }
 
-      const websiteUrl =
-        String(website ?? "")
-          .trim()
-          .slice(0, 200) || undefined;
-      if (websiteUrl && !isHttpUrl(websiteUrl)) {
-        return errorResponse(
-          "Website must start with http:// or https://",
-          400,
-        );
-      }
-
-      author = { name: name.trim().slice(0, 100), website: websiteUrl };
+      author = { name, website };
     }
 
     const result = await db
       .insert(GuestbookTable)
-      .values({
-        ...author,
-        message: message.trim().slice(0, 1000),
-        createdAt: new Date(),
-      })
+      .values({ ...author, message, createdAt: new Date() })
       .returning();
     await invalidateGuestbook(cache);
 
-    return new Response(JSON.stringify(result[0]), {
-      status: 201,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(result[0], 201);
   } catch (error) {
+    const handled = httpErrorResponse(error);
+    if (handled) return handled;
     console.error("Error creating guestbook entry:", error);
     return errorResponse("Failed to create guestbook entry", 500);
   }
 };
+
+const fakeEntry = (
+  name: string,
+  message: string,
+  parentId: number | null,
+  website?: string,
+) => ({
+  id: 0,
+  name,
+  message,
+  website: website ?? null,
+  parentId,
+  heartCount: 0,
+  createdAt: new Date().toISOString(),
+});

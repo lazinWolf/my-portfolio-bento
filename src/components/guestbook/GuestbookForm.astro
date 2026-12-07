@@ -59,6 +59,19 @@ const { class: className } = Astro.props;
           placeholder="Say something..."></textarea>
       </label>
 
+      <div
+        aria-hidden="true"
+        style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"
+      >
+        <input
+          type="text"
+          name="homepage"
+          tabindex="-1"
+          autocomplete="off"
+          aria-hidden="true"
+        />
+      </div>
+
       <p data-form-error class="text-red-400 text-xs hidden"></p>
 
       <div class="self-end">
@@ -105,6 +118,7 @@ const { class: className } = Astro.props;
     ) as HTMLFormElement | null;
     if (!form || form.dataset.handlerAttached === "1") return;
     form.dataset.handlerAttached = "1";
+    form.dataset.renderedAt = String(Date.now());
 
     const { showError, setSubmitting } = createFormStatus(form);
 

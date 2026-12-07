@@ -18,11 +18,9 @@ import GuestbookReply from "../components/guestbook/GuestbookReply.astro";
 import GuestbookReplyForm from "../components/guestbook/GuestbookReplyForm.astro";
 import { ENTRIES_PER_PAGE, type GuestbookEntry } from "../lib/guestbook";
 import { cacheGuestbook } from "../lib/guestbook-cache";
+import { parsePage } from "../lib/guestbook-validate";
 
-const requestedPage = Math.max(
-  1,
-  parseInt(Astro.url.searchParams.get("page") ?? "1", 10),
-);
+const requestedPage = parsePage(Astro.url.searchParams.get("page"));
 
 Astro.response.headers.set(
   "Cache-Control",

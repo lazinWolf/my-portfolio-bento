@@ -1,47 +1,50 @@
 import { db, Guestbook as GuestbookTable, eq, sql } from "../../lib/db";
 import type { APIRoute } from "astro";
+import { getSecret } from "astro:env/server";
 import { invalidateGuestbook } from "../../lib/guestbook-cache";
+import {
+  cleanId,
+  clientKey,
+  enforceRateLimit,
+  errorResponse,
+  httpErrorResponse,
+  jsonResponse,
+  readBody,
+} from "../../lib/guestbook-validate";
 
-export const POST: APIRoute = async ({ request, cache }) => {
+export const POST: APIRoute = async ({ request, cache, clientAddress }) => {
   try {
-    const data = await request.json();
-    const rawId = Number(data?.id);
+    const data = await readBody(request);
+    const id = cleanId(data.id);
 
-    if (!Number.isInteger(rawId) || rawId <= 0) {
-      return new Response(JSON.stringify({ error: "Invalid id" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
+    enforceRateLimit(
+      "reaction",
+      await clientKey(
+        request,
+        () => clientAddress,
+        getSecret("GUESTBOOK_ADMIN_SECRET"),
+      ),
+    );
 
     const updated = await db
       .update(GuestbookTable)
       .set({
         heartCount: sql`COALESCE(${GuestbookTable.heartCount}, 0) + 1`,
       })
-      .where(eq(GuestbookTable.id, rawId))
+      .where(eq(GuestbookTable.id, id))
       .returning({
         id: GuestbookTable.id,
         heartCount: GuestbookTable.heartCount,
       });
 
-    if (updated.length === 0) {
-      return new Response(JSON.stringify({ error: "Message not found" }), {
-        status: 404,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
+    if (updated.length === 0) return errorResponse("Message not found", 404);
     await invalidateGuestbook(cache);
 
-    return new Response(JSON.stringify(updated[0]), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(updated[0]);
   } catch (error) {
+    const handled = httpErrorResponse(error);
+    if (handled) return handled;
     console.error("Error updating reaction:", error);
-    return new Response(JSON.stringify({ error: "Failed to react" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return errorResponse("Failed to react", 500);
   }
 };
