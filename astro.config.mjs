@@ -95,7 +95,12 @@ export default defineConfig({
     },
   },
   output: "server",
-  adapter: netlify({ middlewareMode: "edge" }),
+  adapter: netlify({
+    middlewareMode: "edge",
+    // Edge function emulation spawns `deno eval --allow-scripts`, which Deno
+    // >= 2.9 rejects. The project has no edge functions, so skip it in dev.
+    devFeatures: { images: true, environmentVariables: false, edgeFunctions: false },
+  }),
   cache: {
     provider: cacheNetlify(),
   },

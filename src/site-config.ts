@@ -1,33 +1,34 @@
-export const DOMAIN = "gianmarcocavallo.com";
-
 export const SITE = {
-  site: {
-    domain: DOMAIN,
-    url: `https://${DOMAIN}/`,
+  "site": {
+    "url": "https://gianmarcocavallo.com/"
   },
-  author: {
-    firstName: "Gianmarco",
-    lastName: "Cavallo",
-    fullName: "Gianmarco Cavallo",
-    shortName: "Gianmarco",
-    jobTitle: "Freelance Full Stack Developer",
-    twitterHandle: "gianmarcocavallo", // without "@"
+  "author": {
+    "firstName": "Dividh",
+    "lastName": "Vijay",
+    "fullName": "Dividh Vijay",
+    "shortName": "Dividh",
+    "jobTitle": "Backend, Systems and AI Engineer",
+    "twitterHandle": "Dividh2"
   },
-  location: {
-    countryName: "Italy",
-    countryCode: "IT",
-    timezone: "Europe/Rome",
+  "location": {
+    "countryName": "India",
+    "countryCode": "IN",
+    "timezone": "Asia/Kolkata"
   },
-  links: {
-    github: "https://github.com/Ladvace",
-    repo: "https://github.com/Ladvace/astro-bento-portfolio",
-    linkedin: "https://www.linkedin.com/in/gianmarco-cavallo/",
-    medium: "https://ladvace.medium.com/",
-    dribbble: "https://dribbble.com/Ladvace_Jace",
-    behance: "https://www.behance.net/Ladvace",
-    email: `contact@${DOMAIN}`,
+  "links": {
+    "github": "https://github.com/lazinWolf",
+    "linkedin": "https://www.linkedin.com/in/dividh-vijay/",
+    "medium": "https://dividh.medium.com/",
+    "discord": "https://discordapp.com/users/163300027618295808",
+    "dribble": "https://dribbble.com/Ladvace_Jace",
+    "email": "dividhvijay@gmail.com"
   },
-  visitedCountries: [
+  "cal": {
+    "username": "ladvace",
+    "durationNamespace": "15min",
+    "origin": "https://cal.com"
+  },
+  "visitedCountries": [
     "France",
     "China",
     "Italy",
@@ -43,10 +44,10 @@ export const SITE = {
     "Spain",
     "Netherlands",
     "Belgium",
-    "Spain",
+    "Spain"
   ],
-  works: {
-    detailPages: false, // case study page per work at /works/<id>
-    descriptions: false,
-  },
+  "works": {
+    "detailPages": false,
+    "descriptions": false
+  }
 };
