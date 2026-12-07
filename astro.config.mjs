@@ -9,11 +9,9 @@ import icon from "astro-icon";
 import solidJs from "@astrojs/solid-js";
 import { remarkReadingTime } from "./src/lib/remark-reading-time.mjs";
 
-import svelte from "@astrojs/svelte";
-
 import { unified } from "@astrojs/markdown-remark";
 
-const envSiteUrl = process.env.SITE_URL ?? "https://gianmarcocavallo.com/";
+const envSiteUrl = process.env.SITE_URL ?? "https://example.com/";
 const site = envSiteUrl.endsWith("/") ? envSiteUrl : `${envSiteUrl}/`;
 const siteNoTrailingSlash = site.endsWith("/") ? site.slice(0, -1) : site;
 
@@ -74,7 +72,6 @@ export default defineConfig({
     solidJs(),
     UnoCSS({ injectReset: true }),
     icon(),
-    svelte(),
   ],
   markdown: {
     processor: unified({
@@ -103,8 +100,5 @@ export default defineConfig({
   }),
   cache: {
     provider: cacheNetlify(),
-  },
-  vite: {
-    assetsInclude: "**/*.riv",
   },
 });

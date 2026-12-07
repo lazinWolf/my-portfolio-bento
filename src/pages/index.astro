@@ -8,9 +8,7 @@ import TimeZone from "../components/TimeZoneCard.astro";
 import AboutMe from "../components/AboutMe.astro";
 import Now from "../components/Now.astro";
 import Globe from "../components/Globe";
-import DesignWorksCard from "../components/DesignWorksCard.astro";
 import PixelHeart from "../components/PixelHeart.astro";
-import GithubStarHint from "../components/GithubStarHint.astro";
 import { getCollection } from "astro:content";
 import { SITE } from "../site-config";
 
@@ -43,7 +41,6 @@ const showBlog = hasBlog || !hasWorks;
     <AboutMe />
     <ContactsCard />
     <TimeZone />
-    <DesignWorksCard />
     <Now />
     <Card href="playground" colSpan="md:col-span-1" rowSpan="md:row-span-1">
       <div slot="background" class="absolute inset-0 -z-10 overflow-hidden">
@@ -132,5 +129,4 @@ const showBlog = hasBlog || !hasWorks;
       </div>
     </Card>
   </main>
-  <GithubStarHint />
 </Layout>
