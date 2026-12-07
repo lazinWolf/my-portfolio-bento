@@ -14,6 +14,26 @@ Owner: final-year BTech CSE, backend / systems / AI, looking for internships wit
 5. **One source of truth.** Content lives once (Markdown and data files) and feeds the tiles, pages, RSS and résumé.
 6. **The site is itself a project.** Changelog, colophon and public source turn the site into backend proof.
 
+## Tone: slightly raw, personal, but intentional
+
+Raw is in the content and the seams. Intentional is in the system. Every raw mark follows a rule, so the result reads as a choice, not as unfinished.
+
+**Raw / personal (what it shows)**
+- **First person, plain, specific.** "I wrote a rate limiter because our bot kept getting banned", not "passionate about scalable systems". Lowercase labels are fine.
+- **Dates and states everywhere.** `planted 2026-11 · tended 2026-12-07`, `status: wip`, `last updated`. Showing unfinished work honestly is the point.
+- **Visible seams.** A "what broke" and "what I'd change" section in every case file, strikethrough edits where you changed your mind (~~frontend~~ backend), a changelog, a "view source" link, a footer line saying the site is never finished.
+- **Marginalia.** Small dim pixel-font notes and arrows in the page margins ("← built at 3am", "v2 of this, v1 was worse"), like annotations in a notebook. Margins only, never over content.
+- **Real artefacts.** A dithered photo of you, screenshots of actual terminals or diagrams, hand-drawn sprites (yours, from the sprite editor), whiteboard-style architecture sketches as 1-bit images.
+- **Stamps.** Pixel "rubber stamps" for state: `SHIPPED`, `WIP`, `ABANDONED`, `HACKATHON`, `48H`. Slightly rotated, always the dim colour or the mood accent.
+
+**Intentional (the rules that hold it together)**
+- **One grid, one spacing scale** (4/8px), two typefaces (Departure Mono for labels and headings, Satoshi for body), one accent at a time.
+- **Not everything is a card.** The all-cards bento is the template's signature. About half the home tiles drop the card frame and become bare text on black, with stark negative space. Cards are reserved for things you can click into.
+- **Raw marks budget:** at most one marginal note, one stamp and one animated sprite per screen.
+- **Hierarchy stays strict.** The hire lane (name, status, résumé, work, contact) is never decorated, rotated or annotated.
+- **Consistent metadata format** (`yyyy-mm-dd`, `·` separators, the same order everywhere), so raw information still looks designed.
+- **Motion stays slow and small.** Low-fps sprites, no hover lifts or parallax, reduced motion respected.
+
 ## Map (rooms)
 
 | Room | Path | What it holds | Status |
