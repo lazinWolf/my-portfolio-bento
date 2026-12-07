@@ -1,0 +1,133 @@
+---
+import { SPRITES, spriteToPath, type SpriteName } from "../lib/pixel-sprites";
+
+interface Props {
+  name: SpriteName;
+  /** CSS px per sprite pixel */
+  scale?: number;
+  fps?: number;
+  play?: "loop" | "hover" | "once" | "static";
+  /** Frame shown when static / reduced motion */
+  restFrame?: number;
+  label?: string;
+  class?: string;
+  /** Sets --sprite-accent */
+  accent?: string;
+}
+
+const {
+  name,
+  scale = 3,
+  fps,
+  play = "loop",
+  restFrame = 0,
+  label,
+  class: className,
+  accent,
+} = Astro.props;
+
+const sprite = SPRITES[name];
+const n = sprite.frames.length;
+const rate = fps ?? sprite.fps;
+const rest = Math.min(Math.max(restFrame, 0), n - 1);
+// "once" holds the last frame, so it only steps through n - 1 transitions
+const dur = (play === "once" ? Math.max(n - 1, 1) : n) / rate;
+
+const strip = (ch: string) =>
+  sprite.frames.map((f, i) => spriteToPath(f, ch, i * sprite.w)).join("");
+const ink = strip("#");
+const acc = strip("+");
+const dim = strip(":");
+
+const style = [
+  `--px-w:${sprite.w}`,
+  `--px-h:${sprite.h}`,
+  `--px-n:${n}`,
+  `--px-scale:${scale}`,
+  `--px-dur:${dur}s`,
+  `--px-rest:${rest}`,
+  accent ? `--sprite-accent:${accent}` : "",
+]
+  .filter(Boolean)
+  .join(";");
+const animate = n > 1 && play !== "static";
+---
+
+<span
+  class:list={["px-sprite", className]}
+  data-play={animate ? play : "static"}
+  style={style}
+  {...label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" }}
+>
+  <svg
+    class="px-strip"
+    viewBox={`0 0 ${sprite.w * n} ${sprite.h}`}
+    shape-rendering="crispEdges"
+    focusable="false"
+    aria-hidden="true"
+  >
+    {ink && <path d={ink} fill="currentColor" />}
+    {acc && <path d={acc} fill="var(--sprite-accent, currentColor)" />}
+    {dim && <path d={dim} fill="currentColor" opacity="0.45" />}
+  </svg>
+</span>
+
+<style>
+  .px-sprite {
+    --px-fw: calc(var(--px-w) * var(--px-scale) * 1px);
+    --px-fh: calc(var(--px-h) * var(--px-scale) * 1px);
+    display: inline-block;
+    flex: none;
+    width: var(--px-fw);
+    height: var(--px-fh);
+    overflow: hidden;
+    line-height: 0;
+    vertical-align: middle;
+    image-rendering: pixelated;
+  }
+  .px-strip {
+    display: block;
+    width: calc(var(--px-fw) * var(--px-n));
+    height: var(--px-fh);
+    max-width: none;
+    transform: translateX(calc(var(--px-fw) * var(--px-rest) * -1));
+    will-change: transform;
+  }
+
+  .px-sprite[data-play="loop"] .px-strip {
+    animation: px-loop var(--px-dur) steps(var(--px-n), end) infinite;
+  }
+  .px-sprite[data-play="once"] .px-strip {
+    animation: px-once var(--px-dur) steps(calc(var(--px-n) - 1), end) 1 forwards;
+  }
+  .px-sprite[data-play="hover"]:hover .px-strip,
+  .px-sprite[data-play="hover"]:focus-within .px-strip,
+  :global(.group:hover) .px-sprite[data-play="hover"] .px-strip,
+  :global(.group:focus-within) .px-sprite[data-play="hover"] .px-strip {
+    animation: px-loop var(--px-dur) steps(var(--px-n), end) infinite;
+  }
+
+  @keyframes px-loop {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes px-once {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(var(--px-fw) * (var(--px-n) - 1) * -1));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .px-sprite .px-strip {
+      animation: none !important;
+      transform: translateX(calc(var(--px-fw) * var(--px-rest) * -1)) !important;
+    }
+  }
+</style>

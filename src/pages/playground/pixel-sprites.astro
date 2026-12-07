@@ -1,0 +1,99 @@
+---
+import PlaygroundShell from "../../components/PlaygroundShell.astro";
+import PixelSprite from "../../components/PixelSprite.astro";
+import { SPRITES, type SpriteName } from "../../lib/pixel-sprites";
+import { SITE } from "../../site-config";
+
+export const prerender = true;
+
+const names = Object.keys(SPRITES) as SpriteName[];
+const scales = [2, 4, 6];
+---
+
+<PlaygroundShell
+  title={`${SITE.author.fullName} - Playground - Pixel sprites`}
+  description="Pixel sprite set"
+>
+  <div class="sprites-page">
+    <h2>loop</h2>
+    {
+      scales.map((scale) => (
+        <section>
+          <h3>scale {scale}</h3>
+          <div class="row">
+            {names.map((name) => (
+              <figure>
+                <PixelSprite name={name} scale={scale} accent="#b3262e" label={name} />
+                <figcaption>{name}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+
+    <h2>hover / focus</h2>
+    <div class="row">
+      {
+        names.map((name) => (
+          <div class="group box" tabindex="0">
+            <PixelSprite name={name} scale={4} play="hover" accent="#b3262e" />
+            <span>{name}</span>
+          </div>
+        ))
+      }
+    </div>
+
+    <h2>once</h2>
+    <div class="row">
+      <PixelSprite name="rose" scale={6} play="once" accent="#b3262e" />
+      <PixelSprite name="rose" scale={6} play="static" restFrame={4} accent="#b3262e" />
+    </div>
+  </div>
+</PlaygroundShell>
+
+<style>
+  .sprites-page {
+    min-height: 100vh;
+    padding: 2rem;
+    background: #000;
+    color: #ecebe6;
+    font-family: monospace;
+  }
+  h2 {
+    margin: 2rem 0 0.75rem;
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    opacity: 0.6;
+  }
+  h3 {
+    margin: 1rem 0 0.5rem;
+    font-size: 0.75rem;
+    opacity: 0.4;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1.5rem;
+  }
+  figure {
+    margin: 0;
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+  }
+  figcaption,
+  .box span {
+    font-size: 0.7rem;
+    opacity: 0.5;
+  }
+  .box {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid rgb(236 235 230 / 0.25);
+    outline-offset: 2px;
+  }
+</style>
