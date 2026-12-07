@@ -1,14 +1,11 @@
-import { onCleanup, onMount } from "solid-js";
+import { createEffect, createSignal, onCleanup, onMount } from "solid-js";
 import { geoDistance } from "d3-geo";
-import { drag } from "d3-drag";
-import { pointer, select } from "d3-selection";
 import {
   observeResize,
   prefersReducedMotion,
   runWhileVisible,
 } from "../lib/motion-gate";
 import worldUrl from "../lib/world.json?url";
-import { SITE } from "../site-config";
 
 type CountryFeature = {
   properties: { name: string };
@@ -17,20 +14,39 @@ type CountryFeature = {
 
 type World = { features: CountryFeature[]; countryMap: Uint16Array };
 
+type GeoPoint = { lat: number; lon: number };
+
 type Props = {
-  isStatic?: boolean;
   class?: string;
-  enableHover?: boolean;
+  /** Point turned to face the viewer (with a small tilt). */
+  focus?: GeoPoint;
+  /** Owner's location: gets a blinking pixel marker and is the arc's end. */
+  home?: GeoPoint;
+  /** Visitor's location: an arc is drawn from here to `home`. */
+  arcFrom?: GeoPoint | null;
+  /** Quantises rotation and arc updates for a stepped lo-fi feel. */
+  fps?: number;
+  /** Projection radius in CSS px; defaults to fitting the container. */
   scale?: number;
+  /** Stops idle drift (the view still eases to its target). */
+  isStatic?: boolean;
+  /** Fetch /api/visitor, draw the arc, and emit `globe:visitor`. */
+  fetchVisitor?: boolean;
+  /** Home country code, used to detect "same country" visitors. */
+  homeCountry?: string;
+};
+
+export type VisitorDetail = {
+  status: "unknown" | "far" | "near" | "same-country";
+  km?: number;
 };
 
 type Rgb = [number, number, number];
 type LonLat = [number, number];
-type Point = [number, number];
-type PagePoint = { pageX: number; pageY: number };
 type Dash = { on: number; off: number };
 
 const DEG = Math.PI / 180;
+const EARTH_KM = 6371;
 
 // Equirectangular raster where each pixel holds a country id (feature index + 1).
 const COUNTRY_MAP_WIDTH = 2048;
@@ -39,22 +55,26 @@ const NO_COUNTRY = 0;
 const OFF_SPHERE = 0xffff;
 const TRANSPARENT = 0;
 
-const DEFAULT_PROJECTION_SCALE = 320;
-const FALLBACK_HEIGHT = 500;
-const LARGE_CELL_SIZE = 3;
-const SMALL_CELL_SIZE = 1.5;
-const LARGE_GLOBE_MIN_SCALE = 160;
-const MIN_FITTED_SCALE = 100;
-const DETAIL_MIN_RADIUS = 32;
-
-const INITIAL_VIEW_LAT = 30;
-const DRAG_SENSITIVITY = 75;
-const DRAG_THRESHOLD_PX = 3;
-const MAX_ZOOM = 4;
-const WHEEL_ZOOM_SPEED = 0.0015;
-const SMALL_GLOBE_SPIN_INTERVAL_MS = 200;
-const FRAME_MS = 1000 / 60;
+const DEFAULT_FPS = 10;
+const FALLBACK_HEIGHT = 200;
+const LARGE_CELL_MIN_RADIUS_PX = 64;
+const FIT_FRACTION = 0.8;
+const DETAIL_MIN_RADIUS = 20;
 const REVEAL_DURATION_MS = 640;
+
+const VIEW_TILT_LON = -10;
+const VIEW_TILT_LAT = 8;
+const DRIFT_DEG = 6;
+const DRIFT_PERIOD_MS = 26000;
+const VIEW_EASE = 0.18;
+const ARC_PULL = 0.4;
+const ARC_MAX_PULL_DEG = 150;
+
+const ARC_DELAY_MS = 500;
+const ARC_DURATION_MS = 2600;
+const ARC_PULSE_PERIOD_MS = 4500;
+const ARC_MAX_LIFT = 0.35;
+const BLINK_MS = 600;
 
 const LIGHT_DIRECTION = normalize([-0.45, 0.55, 0.7]);
 const SHADE_RANGE = 0.4;
@@ -73,79 +93,8 @@ const WAVE_MAX_LAT = 70;
 const WAVE_OCEAN_MARGIN_DEG = 2;
 const WAVE_MIN_VISIBILITY = 0.25;
 
-// Compass measurements are in CSS pixels.
-const COMPASS_RING_OFFSET = 6;
-const COMPASS_BAND_WIDTH = 12;
-const GLOBE_COMPASS_GAP = 20;
-const NUMERAL_GAP = 6;
-const CARDINAL_GAP = 12;
-const COMPASS_MARGIN = 32;
-const COMPASS_EXTENT =
-  COMPASS_RING_OFFSET + COMPASS_BAND_WIDTH + CARDINAL_GAP + COMPASS_MARGIN;
-
-const ACCENT = "#2a4a63";
-const COLORS = {
-  sea: "#0d1b2a",
-  seaShade: "#09141f",
-  land: "#1a2e42",
-  landShade: "#142538",
-  landHover: ACCENT,
-  coast: "#3d6688",
-  border: ACCENT,
-  limb: ACCENT,
-  graticule: "#1a3249",
-  equator: "#22405a",
-  wave: "#23435e",
-  compassRing: ACCENT,
-  compassTick: "#1e3a52",
-  compassBand: "#0f1f2e",
-};
-const WHITE: Rgb = [255, 255, 255];
-
-const TOOLTIP_STYLES: Record<string, string> = {
-  position: "absolute",
-  background: "#0e0e0e",
-  color: "#ffffff",
-  padding: "6px 12px",
-  border: "1px solid #383838",
-  "border-radius": "8px",
-  "font-family": "var(--font-satoshi), sans-serif",
-  "font-weight": "500",
-  "font-size": "13px",
-  "pointer-events": "none",
-  opacity: "0",
-  "z-index": "1000",
-  "box-shadow": "0 4px 12px rgba(0,0,0,0.4)",
-};
-const TOOLTIP_OFFSET = 12;
-
 const CellKind = { Outside: 0, Sphere: 1, Limb: 2 } as const;
 const SeaMark = { None: 0, Graticule: 1, Equator: 2, Wave: 3 } as const;
-const CountryStyle = { Plain: 0, Visited: 1, Striped: 2 } as const;
-const STRIPED_COUNTRY = "Taiwan";
-
-const PIXEL_FONT: Record<string, string[]> = {
-  "0": ["111", "101", "101", "101", "111"],
-  "1": ["010", "110", "010", "010", "111"],
-  "2": ["111", "001", "111", "100", "111"],
-  "3": ["111", "001", "111", "001", "111"],
-  "4": ["101", "101", "111", "001", "001"],
-  "5": ["111", "100", "111", "001", "111"],
-  "6": ["111", "100", "111", "101", "111"],
-  "7": ["111", "001", "001", "001", "001"],
-  "8": ["111", "101", "111", "101", "111"],
-  "9": ["111", "101", "111", "001", "111"],
-  N: ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
-  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
-  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
-  W: ["10001", "10001", "10001", "10101", "10101", "10101", "01010"],
-};
-const CARDINAL_LABELS: Record<number, string> = {
-  0: "N",
-  90: "E",
-  180: "S",
-  270: "W",
-};
 
 function normalize(vector: [number, number, number]) {
   const length = Math.hypot(...vector);
@@ -161,11 +110,6 @@ const range = (start: number, end: number, step: number) =>
     (_, i) => start + i * step,
   );
 
-const parseHex = (hex: string): Rgb => {
-  const value = parseInt(hex.slice(1), 16);
-  return [value >> 16, (value >> 8) & 255, value & 255];
-};
-
 const mixRgb = (from: Rgb, to: Rgb, amount: number): Rgb =>
   from.map((channel, i) =>
     Math.round(channel + (to[i] - channel) * amount),
@@ -174,8 +118,6 @@ const mixRgb = (from: Rgb, to: Rgb, amount: number): Rgb =>
 // Packs a color for a Uint32Array view over ImageData (little-endian ABGR).
 const toPixel = ([r, g, b]: Rgb): number =>
   ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
-
-const hexToPixel = (hex: string) => toPixel(parseHex(hex));
 
 const bayerRank = (col: number, row: number) =>
   BAYER_4X4[(col & 3) | ((row & 3) << 2)];
@@ -203,38 +145,60 @@ function readCssColor(value: string, fallback: Rgb): Rgb {
   return [r, g, b];
 }
 
-// Theme classes live on <body>, so the primary color is read from there.
-const readPrimaryColor = (): Rgb =>
-  readCssColor(
-    getComputedStyle(document.body).getPropertyValue("--primary-500").trim(),
-    parseHex(COLORS.landHover),
-  );
+// Theme classes live on <body>, so the CSS variables are read from there.
+const PALETTE_VARS = [
+  ["--darkslate-50", [247, 247, 247]],
+  ["--darkslate-300", [154, 154, 154]],
+  ["--darkslate-400", [56, 56, 56]],
+  ["--darkslate-800", [14, 14, 14]],
+  ["--darkslate-900", [11, 11, 11]],
+  ["--primary-300", [236, 121, 129]],
+  ["--primary-400", [230, 79, 89]],
+] as const;
 
-function buildPalette(primary: Rgb) {
-  const sea = parseHex(COLORS.sea);
-  const land = parseHex(COLORS.land);
+let paletteCache: { key: string; palette: Palette } | null = null;
+
+// Rebuilt only when the underlying CSS variables change (theme switch).
+function readPalette(): Palette {
+  const style = getComputedStyle(document.body);
+  const raw = PALETTE_VARS.map(([name]) => style.getPropertyValue(name).trim());
+  const key = raw.join("|");
+  if (paletteCache?.key === key) return paletteCache.palette;
+  const [bone, muted, border, sea, deep, accentSoft, accent] = PALETTE_VARS.map(
+    ([, fallback], i) => readCssColor(raw[i], fallback as unknown as Rgb),
+  );
   const seaMarks = new Uint32Array(4);
-  seaMarks[SeaMark.Graticule] = hexToPixel(COLORS.graticule);
-  seaMarks[SeaMark.Equator] = hexToPixel(COLORS.equator);
-  seaMarks[SeaMark.Wave] = hexToPixel(COLORS.wave);
-  return {
+  seaMarks[SeaMark.Graticule] = toPixel(mixRgb(border, sea, 0.55));
+  seaMarks[SeaMark.Equator] = toPixel(mixRgb(border, sea, 0.2));
+  seaMarks[SeaMark.Wave] = toPixel(border);
+  const palette = {
     sea: toPixel(sea),
-    seaShade: hexToPixel(COLORS.seaShade),
-    land: toPixel(land),
-    landShade: hexToPixel(COLORS.landShade),
-    landHover: hexToPixel(COLORS.landHover),
-    visited: toPixel(primary),
-    visitedShade: toPixel(mixRgb(primary, sea, 0.35)),
-    visitedHover: toPixel(mixRgb(primary, WHITE, 0.25)),
-    stripe: toPixel(mixRgb(land, primary, 0.5)),
-    coast: hexToPixel(COLORS.coast),
-    border: hexToPixel(COLORS.border),
-    limb: hexToPixel(COLORS.limb),
+    seaShade: toPixel(deep),
+    land: toPixel(mixRgb(muted, deep, 0.5)),
+    landShade: toPixel(mixRgb(muted, deep, 0.75)),
+    coast: toPixel(muted),
+    limb: toPixel(border),
     seaMarks,
+    accent: toPixel(accent),
+    accentSoft: toPixel(accentSoft),
+    bone: toPixel(bone),
   };
+  paletteCache = { key, palette };
+  return palette;
 }
 
-type Palette = ReturnType<typeof buildPalette>;
+type Palette = {
+  sea: number;
+  seaShade: number;
+  land: number;
+  landShade: number;
+  coast: number;
+  limb: number;
+  seaMarks: Uint32Array;
+  accent: number;
+  accentSoft: number;
+  bone: number;
+};
 
 let worldPromise: Promise<World> | null = null;
 
@@ -469,110 +433,6 @@ const forEachCell = (
 const distanceFromCenter = (grid: CellGrid, col: number, row: number) =>
   Math.hypot(col + 0.5 - grid.centerCol, row + 0.5 - grid.centerRow);
 
-// Bearings are clockwise from north, like a compass.
-const cellAtBearing = (
-  grid: CellGrid,
-  bearing: number,
-  radius: number,
-): Point => {
-  const angle = (bearing - 90) * DEG;
-  return [
-    Math.floor(grid.centerCol + Math.cos(angle) * radius),
-    Math.floor(grid.centerRow + Math.sin(angle) * radius),
-  ];
-};
-
-function buildCompass(
-  grid: CellGrid,
-  innerRadius: number,
-  primary: Rgb,
-): Uint32Array {
-  const pixels = new Uint32Array(grid.cellCount);
-  const ringColor = hexToPixel(COLORS.compassRing);
-  const tickColor = hexToPixel(COLORS.compassTick);
-  const bandColor = hexToPixel(COLORS.compassBand);
-  const outerRadius = innerRadius + COMPASS_BAND_WIDTH / grid.cellSize;
-  const bandWidth = outerRadius - innerRadius;
-  const plot = (col: number, row: number, color: number) => {
-    const index = cellIndex(grid, col, row);
-    if (index >= 0) pixels[index] = color;
-  };
-
-  forEachCell(grid, (col, row) => {
-    const distance = distanceFromCenter(grid, col, row);
-    const isOnRing =
-      Math.abs(distance - innerRadius) < 0.5 ||
-      Math.abs(distance - outerRadius) < 0.5;
-    if (isOnRing) plot(col, row, ringColor);
-    else if (distance > innerRadius && distance < outerRadius) {
-      plot(col, row, bandColor);
-    }
-  });
-
-  const tickFor = (bearing: number): [length: number, color: number] => {
-    if (bearing % 90 === 0) return [bandWidth + 2, ringColor];
-    if (bearing % 30 === 0) return [bandWidth, ringColor];
-    if (bearing % 10 === 0) return [bandWidth * 0.6, tickColor];
-    return [bandWidth * 0.3, tickColor];
-  };
-  for (let bearing = 0; bearing < 360; bearing += 5) {
-    const [length, color] = tickFor(bearing);
-    for (let r = innerRadius; r <= innerRadius + length; r += 0.5) {
-      plot(...cellAtBearing(grid, bearing, r), color);
-    }
-  }
-
-  for (let bearing = 45; bearing < 360; bearing += 90) {
-    const [col, row] = cellAtBearing(grid, bearing, outerRadius + 3);
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        const reach = Math.abs(dx) + Math.abs(dy);
-        if (reach <= 2) {
-          plot(col + dx, row + dy, reach === 0 ? bandColor : ringColor);
-        }
-      }
-    }
-  }
-
-  const [northCol, northRow] = cellAtBearing(grid, 0, outerRadius);
-  const pointerRows = Math.max(3, Math.round(bandWidth));
-  for (let i = 0; i < pointerRows; i++) {
-    const halfWidth = pointerRows - 1 - i;
-    for (let dx = -halfWidth; dx <= halfWidth; dx++) {
-      plot(northCol + dx, northRow + 1 + i, toPixel(primary));
-    }
-  }
-
-  const stampLabel = (text: string, bearing: number, radius: number) => {
-    const glyphs = [...text].map((char) => PIXEL_FONT[char]);
-    const width = glyphs.reduce((sum, glyph) => sum + glyph[0].length + 1, -1);
-    const height = glyphs[0].length;
-    const angle = (bearing - 90) * DEG;
-    // Push the label out until its bounding box clears the ring.
-    const distance =
-      radius +
-      (Math.abs(Math.cos(angle)) * width) / 2 +
-      (Math.abs(Math.sin(angle)) * height) / 2;
-    let left = Math.round(
-      grid.centerCol + Math.cos(angle) * distance - width / 2,
-    );
-    const top = Math.round(
-      grid.centerRow + Math.sin(angle) * distance - height / 2,
-    );
-    for (const glyph of glyphs) {
-      forEachBitmapPixel(glyph, (x, y) => plot(left + x, top + y, ringColor));
-      left += glyph[0].length + 1;
-    }
-  };
-  for (let bearing = 0; bearing < 360; bearing += 30) {
-    const cardinal = CARDINAL_LABELS[bearing];
-    const gap = (cardinal ? CARDINAL_GAP : NUMERAL_GAP) / grid.cellSize;
-    stampLabel(cardinal ?? String(bearing), bearing, outerRadius + gap);
-  }
-
-  return pixels;
-}
-
 // Unit-sphere coordinates of every cell inside the globe's circle. The circle
 // stays fixed while zooming; only the sphere radius behind it grows.
 function createSphereCells(grid: CellGrid, clipRadius: number) {
@@ -659,6 +519,24 @@ function createProjection(
         Math.floor(grid.centerRow - y * radius),
       );
     },
+    // Cell [col, row] of a point `lift` above the surface (fraction of the
+    // radius), or null when the disc hides it. Lifted points behind the limb
+    // stay visible once they clear the disc's silhouette.
+    cellXY(lon: number, lat: number, lift = 0): [number, number] | null {
+      const cosLat = Math.cos(lat);
+      const sinLat = Math.sin(lat);
+      const lonDelta = lon - viewLon;
+      const cosLonDelta = Math.cos(lonDelta);
+      const z = sinViewLat * sinLat + cosViewLat * cosLat * cosLonDelta;
+      const x = cosLat * Math.sin(lonDelta) * (1 + lift);
+      const y =
+        (cosViewLat * sinLat - sinViewLat * cosLat * cosLonDelta) * (1 + lift);
+      if (z <= 0 && x * x + y * y <= 1) return null;
+      return [
+        Math.floor(grid.centerCol + x * radius),
+        Math.floor(grid.centerRow - y * radius),
+      ];
+    },
   };
 }
 
@@ -700,31 +578,6 @@ function createPixelCanvas(container: HTMLElement, grid: CellGrid) {
   };
 }
 
-function createTooltip() {
-  const element = document.createElement("div");
-  element.className = "globe-tooltip";
-  for (const [property, value] of Object.entries(TOOLTIP_STYLES)) {
-    element.style.setProperty(property, value);
-  }
-  document.body.appendChild(element);
-  return {
-    show(text: string) {
-      element.textContent = text;
-      element.style.opacity = "1";
-    },
-    hide() {
-      element.style.opacity = "0";
-    },
-    moveTo({ pageX, pageY }: PagePoint) {
-      element.style.left = `${pageX + TOOLTIP_OFFSET}px`;
-      element.style.top = `${pageY - TOOLTIP_OFFSET}px`;
-    },
-    remove() {
-      element.remove();
-    },
-  };
-}
-
 function playReveal(onStep: (step: number) => void): () => void {
   const start = performance.now();
   let frame = 0;
@@ -740,264 +593,71 @@ function playReveal(onStep: (step: number) => void): () => void {
   return () => cancelAnimationFrame(frame);
 }
 
+// Unit-vector helpers for great-circle math (lon/lat in degrees).
+type Vec = [number, number, number];
+const toVec = ({ lat, lon }: GeoPoint): Vec => [
+  Math.cos(lat * DEG) * Math.cos(lon * DEG),
+  Math.cos(lat * DEG) * Math.sin(lon * DEG),
+  Math.sin(lat * DEG),
+];
+const fromVec = ([x, y, z]: Vec): GeoPoint => ({
+  lon: Math.atan2(y, x) / DEG,
+  lat: Math.asin(clamp(z, -1, 1)) / DEG,
+});
+const angleBetween = (a: Vec, b: Vec) =>
+  Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
+const slerp = (a: Vec, b: Vec, t: number): Vec => {
+  const omega = angleBetween(a, b);
+  if (omega < 1e-6) return a;
+  const s = Math.sin(omega);
+  const wa = Math.sin((1 - t) * omega) / s;
+  const wb = Math.sin(t * omega) / s;
+  return [a[0] * wa + b[0] * wb, a[1] * wa + b[1] * wb, a[2] * wa + b[2] * wb];
+};
+
+export const distanceKm = (a: GeoPoint, b: GeoPoint) =>
+  angleBetween(toVec(a), toVec(b)) * EARTH_KM;
+
+const wrapDelta = (target: number, current: number) =>
+  ((((target - current) % 360) + 540) % 360) - 180;
+
+type GlobeInput = {
+  focus: GeoPoint;
+  home: GeoPoint | undefined;
+  arcFrom: GeoPoint | null;
+};
+
 type GlobeState = {
   view: View;
-  zoom: number;
-  hoveredCountry: number;
-  isPaused: boolean;
   revealStep: number;
-  palette: Palette;
-  compass: Uint32Array | null;
-};
-
-type InteractionOptions = {
-  canvas: HTMLCanvasElement;
-  grid: CellGrid;
-  sphereRadius: number;
-  projectionScale: number;
-  features: CountryFeature[];
-  countries: Uint16Array;
-  state: GlobeState;
-  draw: () => void;
-  setZoom: (zoom: number) => boolean;
-};
-
-function attachInteractions({
-  canvas,
-  grid,
-  sphereRadius,
-  projectionScale,
-  features,
-  countries,
-  state,
-  draw,
-  setZoom,
-}: InteractionOptions): () => void {
-  const tooltip = createTooltip();
-  const { cellSize } = grid;
-  const centerX = grid.centerCol * cellSize;
-  const centerY = grid.centerRow * cellSize;
-  const sphereRadiusPx = sphereRadius * cellSize;
-
-  const isOverSphere = ([x, y]: Point) =>
-    Math.hypot(x - centerX, y - centerY) <= sphereRadiusPx;
-
-  const countryAtPoint = ([x, y]: Point) => {
-    const index = cellIndex(
-      grid,
-      Math.floor(x / cellSize),
-      Math.floor(y / cellSize),
-    );
-    const country = index < 0 ? OFF_SPHERE : countries[index];
-    return country === OFF_SPHERE ? NO_COUNTRY : country;
-  };
-
-  const setHoveredCountry = (country: number, at?: PagePoint) => {
-    if (country !== state.hoveredCountry) {
-      state.hoveredCountry = country;
-      canvas.style.cursor = country ? "var(--cursor-pointer)" : "";
-      if (country) tooltip.show(features[country - 1].properties.name);
-      else tooltip.hide();
-      draw();
-    }
-    if (country && at) tooltip.moveTo(at);
-  };
-
-  const rotateBy = (dx: number, dy: number) => {
-    const degreesPerPx = DRAG_SENSITIVITY / projectionScale / state.zoom;
-    state.view.lon -= dx * degreesPerPx;
-    state.view.lat = clamp(state.view.lat + dy * degreesPerPx, -90, 90);
-    draw();
-  };
-
-  canvas.addEventListener(
-    "wheel",
-    (event) => {
-      if (!isOverSphere(pointer(event, canvas))) return;
-      if (setZoom(state.zoom * Math.exp(-event.deltaY * WHEEL_ZOOM_SPEED))) {
-        event.preventDefault();
-      }
-    },
-    { passive: false },
-  );
-
-  let pinchStart: { distance: number; zoom: number } | null = null;
-  let pinchedDuringPress = false;
-  const touchDistance = ([first, second]: TouchList) =>
-    Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
-  const endPinch = (event: TouchEvent) => {
-    if (event.touches.length < 2) pinchStart = null;
-  };
-
-  canvas.style.touchAction = "none";
-  canvas.addEventListener(
-    "touchstart",
-    (event) => {
-      if (event.touches.length !== 2) return;
-      pinchStart = { distance: touchDistance(event.touches), zoom: state.zoom };
-      pinchedDuringPress = true;
-      setHoveredCountry(NO_COUNTRY);
-    },
-    { passive: true },
-  );
-  canvas.addEventListener(
-    "touchmove",
-    (event) => {
-      if (!pinchStart || event.touches.length !== 2) return;
-      event.preventDefault();
-      const scale = touchDistance(event.touches) / pinchStart.distance;
-      setZoom(pinchStart.zoom * scale);
-    },
-    { passive: false },
-  );
-  canvas.addEventListener("touchend", endPinch);
-  canvas.addEventListener("touchcancel", endPinch);
-
-  let pressPoint: Point | null = null;
-  let lastDragPoint: Point | null = null;
-  let isDragging = false;
-
-  select(canvas)
-    .on("mousemove", (event: MouseEvent) => {
-      const point = pointer(event, canvas);
-      if (!pressPoint) state.isPaused = isOverSphere(point);
-      setHoveredCountry(isDragging ? NO_COUNTRY : countryAtPoint(point), event);
-    })
-    .on("mouseleave", () => {
-      state.isPaused = false;
-      setHoveredCountry(NO_COUNTRY);
-    })
-    .call(
-      drag<HTMLCanvasElement, unknown>()
-        .filter(
-          (event) =>
-            !event.ctrlKey && !event.button && !(event.touches?.length > 1),
-        )
-        .on("start", (event) => {
-          state.isPaused = true;
-          pressPoint = [event.x, event.y];
-          lastDragPoint = pressPoint;
-          isDragging = false;
-          pinchedDuringPress = false;
-        })
-        .on("drag", (event) => {
-          if (!pressPoint || !lastDragPoint) return;
-          const point: Point = [event.x, event.y];
-          if (pinchStart) {
-            lastDragPoint = point;
-            return;
-          }
-          if (!isDragging) {
-            const distance = Math.hypot(
-              point[0] - pressPoint[0],
-              point[1] - pressPoint[1],
-            );
-            if (distance < DRAG_THRESHOLD_PX) return;
-            isDragging = true;
-            setHoveredCountry(NO_COUNTRY);
-          }
-          rotateBy(point[0] - lastDragPoint[0], point[1] - lastDragPoint[1]);
-          lastDragPoint = point;
-        })
-        .on("end", (event) => {
-          pressPoint = null;
-          lastDragPoint = null;
-          isDragging = false;
-          const source = event.sourceEvent;
-          const releasePoint = source.changedTouches?.[0] ?? source;
-          const point = pointer(releasePoint, canvas);
-          state.isPaused = isOverSphere(point);
-          setHoveredCountry(
-            pinchedDuringPress ? NO_COUNTRY : countryAtPoint(point),
-            releasePoint,
-          );
-        }),
-    );
-
-  return () => tooltip.remove();
-}
-
-function computeSizing(
-  container: HTMLElement,
-  enableHover: boolean,
-  requestedScale: number,
-) {
-  const cellSize =
-    requestedScale >= LARGE_GLOBE_MIN_SCALE ? LARGE_CELL_SIZE : SMALL_CELL_SIZE;
-  const projectionScale = enableHover
-    ? Math.max(
-        MIN_FITTED_SCALE,
-        Math.min(requestedScale, container.clientWidth / 2 - COMPASS_EXTENT),
-      )
-    : requestedScale;
-  const minSize = enableHover ? (projectionScale + COMPASS_EXTENT) * 2 : 0;
-  const grid = createGrid(
-    Math.max(container.clientWidth, minSize),
-    Math.max(container.clientHeight || FALLBACK_HEIGHT, minSize),
-    cellSize,
-  );
-  const sphereRadius =
-    (projectionScale - (enableHover ? GLOBE_COMPASS_GAP : 0)) / cellSize;
-  return { grid, projectionScale, sphereRadius };
-}
-
-const countryStyleFor = (name: string, visitedCountries: string[]) =>
-  name === STRIPED_COUNTRY
-    ? CountryStyle.Striped
-    : visitedCountries.includes(name)
-      ? CountryStyle.Visited
-      : CountryStyle.Plain;
-
-type RenderOptions = {
-  isStatic?: boolean;
-  enableHover?: boolean;
-  projectionScale: number;
-  visitedCountries: typeof SITE.visitedCountries;
+  arcKey: string;
+  arcStart: number;
 };
 
 function renderGlobe(
   container: HTMLDivElement,
-  { features, countryMap }: World,
-  {
-    isStatic,
-    enableHover = false,
-    projectionScale: requestedScale,
-    visitedCountries,
-  }: RenderOptions,
-): () => void {
-  const { grid, projectionScale, sphereRadius } = computeSizing(
-    container,
-    enableHover,
-    requestedScale,
-  );
+  { features: _features, countryMap }: World,
+  getInput: () => GlobeInput,
+  options: { fps: number; scale?: number; isStatic?: boolean },
+): { dispose: () => void; redraw: () => void } {
+  const reducedMotion = prefersReducedMotion();
+  const width = Math.max(container.clientWidth, 1);
+  const height = container.clientHeight || FALLBACK_HEIGHT;
+  const radiusPx =
+    options.scale ?? Math.max(12, (Math.min(width, height) / 2) * FIT_FRACTION);
+  const cellSize = radiusPx >= LARGE_CELL_MIN_RADIUS_PX ? 3 : 2;
+  const grid = createGrid(width, height, cellSize);
+  const sphereRadius = radiusPx / cellSize;
   const isDetailed = sphereRadius >= DETAIL_MIN_RADIUS;
   const sphere: SphereCells = createSphereCells(grid, sphereRadius);
-  const countryStyles = Uint8Array.from([
-    CountryStyle.Plain,
-    ...features.map((f) =>
-      countryStyleFor(f.properties.name, visitedCountries),
-    ),
-  ]);
-  const waves = isDetailed
-    ? placeWaves(countryMap, enableHover ? 80 : 20, enableHover ? 9 : 18)
-    : [];
+  const waves = isDetailed ? placeWaves(countryMap, 16, 13) : [];
   const { canvas, pixels, present } = createPixelCanvas(container, grid);
 
-  const compassInnerRadius =
-    (projectionScale + COMPASS_RING_OFFSET) / grid.cellSize;
-  const compassFor = (primary: Rgb) =>
-    enableHover ? buildCompass(grid, compassInnerRadius, primary) : null;
-
-  const reducedMotion = prefersReducedMotion();
-  const primary = readPrimaryColor();
   const state: GlobeState = {
-    view: { lon: 0, lat: INITIAL_VIEW_LAT },
-    zoom: 1,
-    hoveredCountry: NO_COUNTRY,
-    isPaused: false,
+    view: { lon: 0, lat: 0 },
     revealStep: reducedMotion ? BAYER_LEVELS : 0,
-    palette: buildPalette(primary),
-    compass: compassFor(primary),
+    arcKey: "",
+    arcStart: performance.now(),
   };
 
   const countries = new Uint16Array(grid.cellCount).fill(OFF_SPHERE);
@@ -1080,71 +740,185 @@ function renderGlobe(
     }
   };
 
-  const landPixel = (
+  const cellPixel = (
+    palette: Palette,
     index: number,
     col: number,
     row: number,
-    country: number,
   ) => {
-    const { palette } = state;
-    if (isDetailed) {
-      const left = countries[index - 1];
-      const right = countries[index + 1];
-      const above = countries[index - cols];
-      const below = countries[index + cols];
-      const touchesSea =
-        left === NO_COUNTRY ||
-        right === NO_COUNTRY ||
-        above === NO_COUNTRY ||
-        below === NO_COUNTRY;
-      if (touchesSea) return palette.coast;
-      const touchesOtherCountry =
-        (right !== country && right !== OFF_SPHERE) ||
-        (below !== country && below !== OFF_SPHERE);
-      if (touchesOtherCountry) return palette.border;
-    }
-    const isHovered = country === state.hoveredCountry;
-    const isShaded = sphere.isShaded[index] === 1;
-    const style = countryStyles[country];
-    if (style === CountryStyle.Visited) {
-      if (isHovered) return palette.visitedHover;
-      return isShaded ? palette.visitedShade : palette.visited;
-    }
-    if (style === CountryStyle.Striped && (col + row) % 3 === 0) {
-      return palette.stripe;
-    }
-    if (isHovered) return palette.landHover;
-    return isShaded ? palette.landShade : palette.land;
-  };
-
-  const cellPixel = (index: number, col: number, row: number) => {
-    const isRevealing = state.revealStep < BAYER_LEVELS;
-    if (isRevealing && bayerRank(col, row) >= state.revealStep) {
+    if (
+      state.revealStep < BAYER_LEVELS &&
+      bayerRank(col, row) >= state.revealStep
+    ) {
       return TRANSPARENT;
     }
-    const { palette } = state;
     switch (sphere.kind[index]) {
       case CellKind.Outside:
-        return state.compass?.[index] ?? TRANSPARENT;
+        return TRANSPARENT;
       case CellKind.Limb:
         return palette.limb;
     }
     const country = countries[index];
-    if (country !== NO_COUNTRY) return landPixel(index, col, row, country);
+    const isShaded = sphere.isShaded[index] === 1;
+    if (country !== NO_COUNTRY) {
+      if (isDetailed) {
+        const touchesSea =
+          countries[index - 1] === NO_COUNTRY ||
+          countries[index + 1] === NO_COUNTRY ||
+          countries[index - cols] === NO_COUNTRY ||
+          countries[index + cols] === NO_COUNTRY;
+        if (touchesSea) return palette.coast;
+      }
+      return isShaded ? palette.landShade : palette.land;
+    }
     const mark = seaMarks[index];
     if (mark !== SeaMark.None) return palette.seaMarks[mark];
-    return sphere.isShaded[index] === 1 ? palette.seaShade : palette.sea;
+    return isShaded ? palette.seaShade : palette.sea;
   };
 
-  // The compass and empty space only change during the reveal or on a theme
-  // change, so ordinary frames repaint just the globe's square.
-  let needsFullPaint = true;
+  const plot = (col: number, row: number, color: number) => {
+    const index = cellIndex(grid, col, row);
+    if (index >= 0) pixels[index] = color;
+  };
 
-  const draw = () => {
+  const plotCross = (col: number, row: number, color: number) => {
+    plot(col, row, color);
+    plot(col - 1, row, color);
+    plot(col + 1, row, color);
+    plot(col, row - 1, color);
+    plot(col, row + 1, color);
+  };
+
+  const plotRing = (col: number, row: number, color: number) => {
+    for (const [dx, dy] of [
+      [-1, -1],
+      [0, -1],
+      [1, -1],
+      [-1, 0],
+      [1, 0],
+      [-1, 1],
+      [0, 1],
+      [1, 1],
+    ]) {
+      plot(col + dx, row + dy, color);
+    }
+  };
+
+  const targetView = (input: GlobeInput): View => {
+    let anchor: GeoPoint = input.focus;
+    if (input.arcFrom) {
+      const a = toVec(input.home ?? input.focus);
+      const b = toVec(input.arcFrom);
+      if (angleBetween(a, b) < ARC_MAX_PULL_DEG * DEG) {
+        anchor = fromVec(slerp(a, b, ARC_PULL));
+      }
+    }
+    return {
+      lon: anchor.lon + VIEW_TILT_LON,
+      lat: clamp(anchor.lat * 0.7 + VIEW_TILT_LAT, -70, 70),
+    };
+  };
+
+  const drawArc = (
+    projection: Projection,
+    palette: Palette,
+    input: GlobeInput,
+    now: number,
+  ) => {
+    const home = input.home;
+    const from = input.arcFrom;
+    if (!home || !from) return;
+    const a = toVec(from);
+    const b = toVec(home);
+    const omega = angleBetween(a, b);
+    if (omega < 1e-3) return;
+    const lift = Math.min(ARC_MAX_LIFT, 0.08 + omega * 0.12);
+    const samples = Math.max(
+      12,
+      Math.ceil(omega * projection.radius * (1 + lift / 2)),
+    );
+    const elapsed = now - state.arcStart - ARC_DELAY_MS;
+    const progress = reducedMotion ? 1 : clamp(elapsed / ARC_DURATION_MS, 0, 1);
+    if (progress <= 0) return;
+    const cellAtT = (t: number) => {
+      const p = fromVec(slerp(a, b, t));
+      return projection.cellXY(
+        p.lon * DEG,
+        p.lat * DEG,
+        Math.sin(Math.PI * t) * lift,
+      );
+    };
+
+    const last = Math.floor(progress * samples);
+    for (let i = 0; i <= last; i++) {
+      const isDash = (i >> 1) % 2 === 0;
+      const cell = cellAtT(i / samples);
+      if (!cell) continue;
+      const isHead = !reducedMotion && progress < 1 && last - i < 6;
+      if (isHead) plot(cell[0], cell[1], palette.accentSoft);
+      else if (isDash) plot(cell[0], cell[1], palette.accent);
+    }
+
+    // The "shooting star": a bright head while drawing, then a slow pulse.
+    let headT: number | null = null;
+    if (!reducedMotion) {
+      if (progress < 1) headT = progress;
+      else {
+        const sinceDone = now - state.arcStart - ARC_DELAY_MS - ARC_DURATION_MS;
+        const pulse = (sinceDone % ARC_PULSE_PERIOD_MS) / ARC_PULSE_PERIOD_MS;
+        if (pulse < 0.5) headT = pulse * 2;
+      }
+    }
+    if (headT !== null) {
+      const cell = cellAtT(headT);
+      if (cell) {
+        plot(cell[0], cell[1], palette.bone);
+        plot(cell[0] + 1, cell[1], palette.bone);
+        plot(cell[0], cell[1] + 1, palette.bone);
+        plot(cell[0] + 1, cell[1] + 1, palette.bone);
+      }
+    }
+
+    // Visitor end marker: hollow 3x3 square.
+    const start = projection.cellXY(from.lon * DEG, from.lat * DEG);
+    if (start) {
+      plotRing(start[0], start[1], palette.bone);
+    }
+  };
+
+  const drawHome = (
+    projection: Projection,
+    palette: Palette,
+    input: GlobeInput,
+    now: number,
+  ) => {
+    if (!input.home) return;
+    const cell = projection.cellXY(input.home.lon * DEG, input.home.lat * DEG);
+    if (!cell) return;
+    const blinkOn = reducedMotion || Math.floor(now / BLINK_MS) % 2 === 0;
+    plotCross(cell[0], cell[1], palette.accent);
+    if (blinkOn) {
+      plot(cell[0] - 2, cell[1] - 2, palette.accentSoft);
+      plot(cell[0] + 2, cell[1] - 2, palette.accentSoft);
+      plot(cell[0] - 2, cell[1] + 2, palette.accentSoft);
+      plot(cell[0] + 2, cell[1] + 2, palette.accentSoft);
+    }
+  };
+
+  const draw = (now = performance.now()) => {
+    const input = getInput();
+    const key = input.arcFrom
+      ? `${input.arcFrom.lat},${input.arcFrom.lon}`
+      : "";
+    if (key !== state.arcKey) {
+      state.arcKey = key;
+      state.arcStart = now;
+    }
+    const palette = readPalette();
     const projection = createProjection(
       grid,
       state.view,
-      sphereRadius * state.zoom,
+      sphereRadius,
       countryMap,
     );
     sampleCountries(projection);
@@ -1152,136 +926,169 @@ function renderGlobe(
       dropIsolatedCells();
       markSea(projection);
     }
-    forEachCell(
-      grid,
-      (col, row, index) => {
-        pixels[index] = cellPixel(index, col, row);
-      },
-      needsFullPaint ? fullBounds(grid) : sphere.bounds,
-    );
-    needsFullPaint = state.revealStep < BAYER_LEVELS;
+    forEachCell(grid, (col, row, index) => {
+      pixels[index] = cellPixel(palette, index, col, row);
+    });
+    if (state.revealStep >= BAYER_LEVELS) {
+      drawArc(projection, palette, input, now);
+      drawHome(projection, palette, input, now);
+    }
     present();
   };
 
-  const setZoom = (zoom: number) => {
-    const nextZoom = clamp(zoom, 1, MAX_ZOOM);
-    if (nextZoom === state.zoom) return false;
-    state.zoom = nextZoom;
-    sphere.setRadius(sphereRadius * nextZoom);
-    draw();
-    return true;
+  const snapView = () => {
+    state.view = targetView(getInput());
   };
-
+  snapView();
   draw();
 
-  const onThemeChange = () => {
-    const primary = readPrimaryColor();
-    state.palette = buildPalette(primary);
-    state.compass = compassFor(primary);
-    needsFullPaint = true;
-    draw();
-  };
-  document.addEventListener("themechange", onThemeChange);
-
-  const teardown = [
-    () => canvas.remove(),
-    () => document.removeEventListener("themechange", onThemeChange),
-  ];
+  const teardown: Array<() => void> = [() => canvas.remove()];
 
   if (!reducedMotion) {
     teardown.push(
       playReveal((step) => {
         state.revealStep = step;
-        needsFullPaint = true;
         draw();
       }),
     );
   }
 
-  if (enableHover) {
-    teardown.push(
-      attachInteractions({
-        canvas,
-        grid,
-        sphereRadius,
-        projectionScale,
-        features,
-        countries,
-        state,
-        draw,
-        setZoom,
-      }),
-    );
-  }
-
-  const spinIntervalMs = enableHover ? 0 : SMALL_GLOBE_SPIN_INTERVAL_MS;
-  const degreesPerTick =
-    (DRAG_SENSITIVITY / DEFAULT_PROJECTION_SCALE) *
-    Math.max(1, spinIntervalMs / FRAME_MS);
+  // Quantised to `fps`: the view eases toward its target in discrete steps.
   teardown.push(
     runWhileVisible(
       container,
-      () => {
-        if (state.isPaused || isStatic) return;
-        state.view.lon += degreesPerTick / state.zoom;
-        draw();
+      (now) => {
+        const input = getInput();
+        const target = targetView(input);
+        const drift =
+          options.isStatic || input.arcFrom
+            ? 0
+            : DRIFT_DEG * Math.sin((now / DRIFT_PERIOD_MS) * 2 * Math.PI);
+        state.view = {
+          lon:
+            state.view.lon +
+            wrapDelta(target.lon + drift, state.view.lon) * VIEW_EASE,
+          lat: state.view.lat + (target.lat - state.view.lat) * VIEW_EASE,
+        };
+        draw(now);
       },
-      spinIntervalMs,
+      1000 / options.fps,
     ),
   );
 
-  return () => teardown.forEach((dispose) => dispose());
+  return {
+    dispose: () => teardown.forEach((dispose) => dispose()),
+    redraw: () => {
+      if (reducedMotion) snapView();
+      draw();
+    },
+  };
 }
 
-const GlobeComponent = ({ isStatic, enableHover, scale }: Props) => {
+const roundKm = (km: number) =>
+  km >= 1000 ? Math.round(km / 100) * 100 : Math.round(km / 10) * 10;
+
+const GlobeComponent = (props: Props) => {
   let mapContainer: HTMLDivElement | undefined;
+  const [visitor, setVisitor] = createSignal<GeoPoint | null>(null);
+
+  const input = (): GlobeInput => {
+    const focus = props.focus ?? props.home ?? { lat: 20, lon: 0 };
+    const arcFrom = props.arcFrom !== undefined ? props.arcFrom : visitor();
+    return { focus, home: props.home, arcFrom };
+  };
 
   onMount(() => {
     const container = mapContainer;
     if (!container) return;
 
-    let stopGlobe: (() => void) | undefined;
+    let handle: ReturnType<typeof renderGlobe> | undefined;
     let stopResizeWatch: (() => void) | undefined;
     let isDisposed = false;
+    const abort = new AbortController();
     onCleanup(() => {
       isDisposed = true;
-      stopGlobe?.();
+      abort.abort();
+      handle?.dispose();
       stopResizeWatch?.();
     });
+
+    createEffect(() => {
+      input();
+      props.isStatic;
+      handle?.redraw();
+    });
+
+    if (props.fetchVisitor) {
+      const root = container.parentElement ?? container;
+      const announce = (detail: VisitorDetail) => {
+        root.dataset.visitorStatus = detail.status;
+        if (detail.km !== undefined) root.dataset.visitorKm = String(detail.km);
+        root.dispatchEvent(
+          new CustomEvent<VisitorDetail>("globe:visitor", {
+            detail,
+            bubbles: true,
+          }),
+        );
+      };
+      fetch("/api/visitor", { cache: "no-store", signal: abort.signal })
+        .then((res): Promise<any> => (res.ok ? res.json() : Promise.resolve({})))
+        .then((data) => {
+          if (isDisposed) return;
+          const point =
+            typeof data?.lat === "number" && typeof data?.lon === "number"
+              ? { lat: data.lat, lon: data.lon }
+              : null;
+          const km =
+            point && props.home ? distanceKm(point, props.home) : undefined;
+          const same =
+            !!props.homeCountry &&
+            data?.country?.code?.toUpperCase() ===
+              props.homeCountry.toUpperCase();
+          if (same) announce({ status: "same-country", km });
+          else if (point && km !== undefined) {
+            if (km < 100) announce({ status: "near", km });
+            else {
+              setVisitor(point);
+              announce({ status: "far", km: roundKm(km) });
+            }
+          } else announce({ status: "unknown" });
+        })
+        .catch(() => {
+          if (!isDisposed) announce({ status: "unknown" });
+        });
+    }
 
     void loadWorld().then((world) => {
       if (isDisposed) return;
       const mountGlobe = () => {
-        stopGlobe?.();
-        stopGlobe = renderGlobe(container, world, {
-          isStatic,
-          enableHover,
-          projectionScale: scale ?? DEFAULT_PROJECTION_SCALE,
-          visitedCountries: SITE.visitedCountries,
+        handle?.dispose();
+        handle = renderGlobe(container, world, input, {
+          fps: props.fps ?? DEFAULT_FPS,
+          scale: props.scale,
+          isStatic: props.isStatic,
         });
       };
       mountGlobe();
-      if (!enableHover) return;
-      let lastWidth = container.clientWidth;
+      let lastSize = `${container.clientWidth}x${container.clientHeight}`;
       stopResizeWatch = observeResize(container, () => {
-        if (container.clientWidth === lastWidth) return;
-        lastWidth = container.clientWidth;
+        const size = `${container.clientWidth}x${container.clientHeight}`;
+        if (size === lastSize) return;
+        lastSize = size;
         mountGlobe();
       });
     });
   });
 
   return (
-    <div class="flex flex-col text-white justify-center items-center w-full h-full">
+    <div
+      class={`flex flex-col justify-center items-center w-full h-full ${props.class ?? ""}`}
+      aria-hidden="true"
+    >
       <div
         class="w-full h-full flex justify-center items-center"
         ref={mapContainer}
       ></div>
-      {enableHover && (
-        <p class="text-sm text-darkslate-300 mt-4 text-center">
-          Drag to rotate · scroll or pinch to zoom
-        </p>
-      )}
     </div>
   );
 };

@@ -1,0 +1,151 @@
+---
+import Card from "./Card/index.astro";
+import Globe from "./Globe";
+import { SITE } from "../site-config";
+
+interface Props {
+  colSpan?: string;
+  rowSpan?: string;
+  class?: string;
+}
+
+const { colSpan, rowSpan, class: className } = Astro.props;
+const { countryName, countryCode, timezone, lat, lon } = SITE.location;
+
+const formatTime = (date: Date) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+
+// "IST" rather than "GMT+5:30": a regional locale gives the familiar name.
+const tzAbbr = (date: Date) => {
+  for (const locale of [`en-${countryCode}`, "en-US"]) {
+    try {
+      const name = new Intl.DateTimeFormat(locale, {
+        timeZone: timezone,
+        timeZoneName: "short",
+      })
+        .formatToParts(date)
+        .find((p) => p.type === "timeZoneName")?.value;
+      if (name && !name.startsWith("GMT")) return name;
+    } catch {}
+  }
+  return timezone.split("/").pop()?.replace(/_/g, " ") ?? timezone;
+};
+
+const now = new Date();
+---
+
+<Card
+  colSpan={colSpan}
+  rowSpan={rowSpan}
+  class={className}
+  padding="p-4"
+  height="h-full"
+>
+  <div
+    class="location-card flex h-full min-h-[280px] flex-col gap-3"
+    data-timezone={timezone}
+    data-country-code={countryCode}
+  >
+    <div class="h-[170px] w-full flex-1 min-h-[150px]">
+      <Globe
+        client:visible
+        focus={{ lat, lon }}
+        home={{ lat, lon }}
+        homeCountry={countryCode}
+        fetchVisitor
+        fps={10}
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <h2 class="text-lg font-bold leading-tight text-darkslate-50">
+        Based in {countryName}
+      </h2>
+      <p class="text-sm tabular-nums text-darkslate-50">
+        <time class="location-time" datetime={now.toISOString()}
+          >{formatTime(now)}</time
+        >
+        <span class="text-darkslate-300 location-tz">{tzAbbr(now)}</span>
+      </p>
+      <p
+        class="location-visitor min-h-[1.25em] text-xs text-darkslate-300"
+        title="Approximate location from your connection, not stored"
+        aria-live="polite"
+      >
+      </p>
+    </div>
+  </div>
+</Card>
+
+<script>
+  const FAR = (km: number) =>
+    `you're ~${km.toLocaleString("en-US")} km away`;
+
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const cleanups: Array<() => void> = [];
+
+  const teardown = () => {
+    clearInterval(timer);
+    timer = undefined;
+    cleanups.splice(0).forEach((fn) => fn());
+  };
+
+  function showVisitor(line: HTMLElement, el: HTMLElement) {
+    const status = el.dataset.visitorStatus;
+    const km = Number(el.dataset.visitorKm);
+    if (status === "same-country") line.textContent = "hey, neighbour";
+    else if (status === "far" && km) line.textContent = FAR(km);
+    else if (status === "near") line.textContent = "hey, neighbour";
+    else line.textContent = "";
+  }
+
+  function init() {
+    teardown();
+    document
+      .querySelectorAll<HTMLElement>(".location-card")
+      .forEach((card) => {
+        const timezone = card.dataset.timezone ?? "UTC";
+        const time = card.querySelector<HTMLTimeElement>(".location-time");
+        const line = card.querySelector<HTMLElement>(".location-visitor");
+
+        const tick = () => {
+          if (!time) return;
+          const now = new Date();
+          time.textContent = new Intl.DateTimeFormat("en-GB", {
+            timeZone: timezone,
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }).format(now);
+          time.dateTime = now.toISOString();
+        };
+        tick();
+        const id = setInterval(tick, 15_000);
+        cleanups.push(() => clearInterval(id));
+
+        if (line) {
+          // The globe island announces `globe:visitor` and also leaves the
+          // result on its root's dataset, so a late-running script still sees it.
+          const globeRoot = card.querySelector<HTMLElement>(
+            "[data-visitor-status]",
+          );
+          if (globeRoot) showVisitor(line, globeRoot);
+          const onVisitor = (event: Event) => {
+            const target = event.target as HTMLElement;
+            showVisitor(line, target);
+          };
+          card.addEventListener("globe:visitor", onVisitor);
+          cleanups.push(() =>
+            card.removeEventListener("globe:visitor", onVisitor),
+          );
+        }
+      });
+  }
+
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", teardown);
+</script>
