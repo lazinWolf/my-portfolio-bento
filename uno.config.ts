@@ -10,7 +10,7 @@ export default defineConfig({
   shortcuts: {
     /* Shared chrome for Button and BackLink: outline, lift and press. */
     "btn-chrome":
-      "border border-primary-500 bg-darkslate-900 text-darkslate-50 shadow-custom shadow-primary-500 hover:text-primary-500 active:shadow-none active:translate-x-[3px] active:translate-y-[3px] transition-colors duration-100 ease-in-out",
+      "border border-primary-500 bg-darkslate-900 text-darkslate-50 shadow-custom shadow-primary-500 hover:text-primary-500 active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-colors duration-100 ease-in-out",
   },
   safelist: [
     "bg-violet-500",
@@ -29,6 +29,7 @@ export default defineConfig({
     },
     fontFamily: {
       sans: "var(--font-satoshi)",
+      pixel: "var(--font-pixel), monospace",
     },
     fontSize: {
       "2xs": ["0.6875rem", "1rem"],

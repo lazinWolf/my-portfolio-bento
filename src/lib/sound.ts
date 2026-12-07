@@ -44,7 +44,7 @@ function voice({
 }
 
 export function play(tones: Tone[]) {
-  if (localStorage.getItem("soundEnabled") === "false") return;
+  if (localStorage.getItem("soundEnabled") !== "true") return;
   try {
     tones.forEach(voice);
   } catch {}

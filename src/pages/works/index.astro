@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import { Image } from "astro:assets";
 import Layout from "../../layouts/Layout.astro";
 import BackLink from "../../components/BackLink.astro";
+import PixelSprite from "../../components/PixelSprite.astro";
 import { formatWorkYears } from "../../lib/helpers";
 import { SITE } from "../../site-config";
 
@@ -10,7 +11,7 @@ export const prerender = true;
 
 const CHIP =
   "text-3xs px-1.5 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100";
-const LINK = "text-darkslate-100 underline underline-offset-4 hover:text-white";
+const LINK = "text-darkslate-100 underline underline-offset-4 hover:text-primary-500";
 
 const works = (await getCollection("works")).sort(
   (a, b) =>
@@ -18,29 +19,46 @@ const works = (await getCollection("works")).sort(
     (a.data.order ?? Infinity) - (b.data.order ?? Infinity),
 );
 
-if (works.length === 0) return Astro.redirect("/");
 ---
 
 <Layout
   title={`${SITE.author.fullName} - Works`}
-  description="Selected projects I've designed and built"
+  description={`Selected projects by ${SITE.author.fullName}`}
 >
-  <main class="w-full max-w-3xl mx-auto px-6 py-10 text-white">
+  <main class="w-full max-w-3xl mx-auto px-6 py-10 text-darkslate-50">
     <BackLink href="/" class="mb-8" />
 
-    <h1 class="text-4xl font-bold mb-2">Works</h1>
+    <h1 class="font-pixel text-4xl mb-2">Works</h1>
     <p class="text-darkslate-300 text-sm mb-2">
       Selected projects I've designed and built.
     </p>
-    <p class="text-darkslate-300 text-xs italic mb-10">
-      Some projects and details may have been left out for NDA reasons or to
-      keep things simple. I also love exploring and building side projects and
-      experiments, and most of those aren't listed here either. If you'd like my
-      full CV, <a
-        href={`mailto:${SITE.links.email}`}
-        class="underline underline-offset-4 hover:text-white">reach out</a
-      >.
-    </p>
+    {
+      works.length === 0 && (
+        <div class="flex flex-col items-center gap-4 border border-dashed border-darkslate-400 rounded-xl p-10 text-center">
+          <PixelSprite name="ghost" play="loop" scale={4} label="ghost" />
+          {/* TODO: add project entries to src/data/works/*.md */}
+          <p class="m-0 font-pixel text-lg">Nothing here yet</p>
+          <p class="m-0 text-sm text-darkslate-300">
+            Projects are on their way. Meanwhile, see{" "}
+            <a href={SITE.links.github} class={LINK} rel="me noopener">
+              GitHub
+            </a>
+            .
+          </p>
+        </div>
+      )
+    }
+    {
+      works.length > 0 && (
+        <p class="text-darkslate-300 text-xs italic mb-10">
+          Some details are left out to keep things simple. For the full story,{" "}
+          <a href={`mailto:${SITE.links.email}`} class="underline underline-offset-4 hover:text-primary-500">
+            get in touch
+          </a>
+          .
+        </p>
+      )
+    }
 
     <ul class="flex flex-col gap-3">
       {

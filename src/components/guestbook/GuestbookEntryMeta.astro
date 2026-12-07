@@ -24,7 +24,7 @@ const heartCount = entry.heartCount ?? 0;
 <div
   data-entry-avatar
   class:list={[
-    "flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold select-none",
+    "flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-darkslate-50 text-xs font-bold select-none",
     avatarColor,
   ]}
 >
@@ -62,7 +62,7 @@ const heartCount = entry.heartCount ?? 0;
   data-heart-count={heartCount}
   aria-label="Send love"
   title="Send love"
-  class="heart-btn flex items-center gap-1 px-2 py-1 rounded-md text-darkslate-300 hover:text-white hover:bg-darkslate-400/30 transition-colors text-xs"
+  class="heart-btn flex items-center gap-1 px-2 py-1 rounded-md text-darkslate-300 hover:text-darkslate-50 hover:bg-darkslate-400/30 transition-colors text-xs"
 >
   <Fragment set:html={PIXEL_HEART_SVG} />
   <span class="heart-count tabular-nums">{heartCount}</span>

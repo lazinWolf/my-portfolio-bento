@@ -1,36 +1,34 @@
 ---
 import Card from "./Card/index.astro";
 import Pulse from "./Pulse.astro";
+
+interface Props {
+  class?: string;
+  colSpan?: string;
+  rowSpan?: string;
+}
+const { class: className, colSpan, rowSpan } = Astro.props;
+
+/* Update this whenever the status text changes. */
+const LAST_UPDATED = "2026-12-07";
+const updated = new Date(`${LAST_UPDATED}T00:00:00Z`).toLocaleDateString(
+  "en-US",
+  { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" },
+);
 ---
 
-<Card
-  colSpan="md:col-span-1"
-  rowSpan="md:row-span-1"
-  padding="py-3 px-6"
-  nsPadY="0.75rem"
-  centerY
->
-  <div class="flex flex-col gap-1">
+<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-4" centerY>
+  <div class="flex flex-col gap-2">
     <div class="flex justify-between items-center w-full">
-      <div class="flex items-baseline gap-2">
-        <h2 class="text-white text-lg font-bold">Now</h2>
-        <a
-          href="https://sive.rs/nowff"
-          target="_blank"
-          class="text-3xs text-darkslate-300 hover:text-darkslate-100 transition-colors"
-        >
-          what's this?
-        </a>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <time class="text-3xs text-darkslate-300" datetime="2026-05-07"
-          >May 7, 2026</time
-        >
-        <Pulse />
-      </div>
+      <h2 class="m-0 font-pixel text-lg flex items-center gap-2">
+        <Pulse /> Now
+      </h2>
+      <time class="text-3xs text-darkslate-300" datetime={LAST_UPDATED}
+        >{updated}</time
+      >
     </div>
-    <p class="text-xs whitespace-nowrap">
-      Currently looking for internships with PPO or Job Opportunities
+    <p class="m-0 text-xs text-darkslate-100">
+      Open to work: looking for internships with PPO, or full-time roles.
     </p>
   </div>
 </Card>

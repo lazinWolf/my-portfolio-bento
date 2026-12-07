@@ -24,11 +24,12 @@ const readEnv = (...keys: string[]): string | undefined => {
 const url = readEnv("TURSO_DATABASE_URL", "ASTRO_DB_REMOTE_URL");
 const authToken = readEnv("TURSO_AUTH_TOKEN", "ASTRO_DB_APP_TOKEN");
 
-if (!url) {
-  throw new Error(
-    "Missing database URL. Set TURSO_DATABASE_URL (or ASTRO_DB_REMOTE_URL).",
-  );
-}
+/*
+ * Without a database the guestbook renders an "offline" state and its API
+ * answers 503, instead of the whole route throwing (which also broke
+ * prefetching it from the home page).
+ */
+export const guestbookConfigured = Boolean(url);
 
 const isoDate = customType<{ data: Date; driverData: string }>({
   dataType: () => "text",
@@ -46,4 +47,6 @@ export const Guestbook = sqliteTable("Guestbook", {
   createdAt: isoDate("createdAt").notNull(),
 });
 
-export const db = drizzle(createClient({ url, authToken }));
+export const db = drizzle(
+  createClient({ url: url ?? "file::memory:", authToken }),
+);

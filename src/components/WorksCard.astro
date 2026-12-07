@@ -1,0 +1,89 @@
+---
+import { getCollection } from "astro:content";
+import Card from "./Card/index.astro";
+import { SITE } from "../site-config";
+
+interface Props {
+  class?: string;
+  colSpan?: string;
+  rowSpan?: string;
+}
+const { class: className, colSpan, rowSpan } = Astro.props;
+
+const entries = (await getCollection("works"))
+  .sort(
+    (a, b) =>
+      Number(b.data.featured) - Number(a.data.featured) ||
+      b.data.year - a.data.year ||
+      (a.data.order ?? Infinity) - (b.data.order ?? Infinity),
+  )
+  .slice(0, 3);
+
+/* TODO: replace with real entries in src/data/works/*.md (placeholders show only while empty). */
+const items = entries.length
+  ? entries.map((e) => ({
+      title: e.data.title,
+      line: e.data.description,
+      meta: String(e.data.year),
+      href: SITE.works.detailPages ? `/works/${e.id}` : "/works",
+      placeholder: false,
+    }))
+  : [1, 2, 3].map((n) => ({
+      title: `Project name ${n}`,
+      line: "One line on the problem it solves. TODO",
+      meta: "year",
+      href: "/works",
+      placeholder: true,
+    }));
+---
+
+<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-5">
+  <div
+    slot="background"
+    id="works-bg"
+    class="absolute inset-0 overflow-hidden pointer-events-none"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="relative flex flex-col gap-3 h-full">
+    <div class="flex items-baseline justify-between">
+      <h2 class="m-0 font-pixel text-xl">
+        <a
+          href="/works"
+          class="hover:text-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 rounded"
+          >Selected work</a
+        >
+      </h2>
+      <a href="/works" class="font-pixel text-xs text-darkslate-300 hover:text-primary-500"
+        >all →</a
+      >
+    </div>
+    <ul class="list-none m-0 p-0 flex flex-col gap-2 flex-1 justify-between">
+      {
+        items.map((it) => (
+          <li>
+            <a
+              href={it.href}
+              class:list={[
+                "flex flex-col gap-0.5 px-3 py-2 rounded border border-darkslate-400 bg-darkslate-600/60 hover:border-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 transition-colors",
+                it.placeholder && "border-dashed",
+              ]}
+            >
+              <span class="flex items-baseline justify-between gap-2">
+                <span class="font-pixel text-sm text-darkslate-50 truncate">
+                  {it.title}
+                </span>
+                <span class="font-pixel text-3xs text-darkslate-300">
+                  {it.meta}
+                </span>
+              </span>
+              <span class="text-xs text-darkslate-300 line-clamp-1">
+                {it.line}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Card>

@@ -1,0 +1,222 @@
+---
+/* One fixed, pixel-crisp canvas behind the whole site. Persisted across view
+   transitions, so its script runs once. See the script for the star rules. */
+---
+
+<canvas
+  id="cosmic-backdrop"
+  aria-hidden="true"
+  transition:persist
+  class="fixed inset-0 w-full h-full pointer-events-none"
+  style="z-index:-1;image-rendering:pixelated"
+></canvas>
+
+<script>
+  import { prefersReducedMotion, runWhileVisible } from "../lib/motion-gate";
+
+  const canvas = document.getElementById("cosmic-backdrop") as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d");
+
+  const PX = 3; // CSS pixels per canvas pixel
+  const COLUMN = 1152; // max-w-6xl content column, CSS px
+  const FPS_MS = 1000 / 6;
+  const CENTRE_KEEP = 0.06; // acceptance rate for stars inside the column
+  const TWINKLE = [1, 1, 0.75, 0.45, 0.45, 0.75, 1, 1];
+  const SHOOT_MIN = 12000;
+  const SHOOT_MAX = 25000;
+  const SHOOT_TRAIL = 6;
+  const SHOOT_STEP = 4;
+
+  let w = 0;
+  let h = 0;
+  let colLeft = 0;
+  let colRight = 0;
+  let n = 0;
+  let sx = new Uint16Array(0);
+  let sy = new Uint16Array(0);
+  let sPhase = new Uint8Array(0);
+  let sAlpha = new Float32Array(0);
+  let sPlus = new Uint8Array(0); // 1 = plus-shaped sparkle
+  let sTwinkle = new Uint8Array(0); // 1 = twinkles
+  let moon = new Int16Array(0);
+
+  let star = "#ecebe6";
+  let accent = "#ecebe6";
+
+  // shooting star state (plain numbers, no per-frame allocation)
+  let shooting = false;
+  let shX = 0;
+  let shY = 0;
+  let shDx = 0;
+  let shDy = 0;
+  let shAge = 0;
+  let nextShoot = 0;
+
+  function readColours() {
+    const cs = getComputedStyle(document.body);
+    star = cs.getPropertyValue("--darkslate-50").trim() || star;
+    accent = cs.getPropertyValue("--primary-400").trim() || accent;
+  }
+
+  function inColumn(x: number) {
+    return x > colLeft && x < colRight;
+  }
+
+  function seed() {
+    w = Math.ceil(window.innerWidth / PX);
+    h = Math.ceil(window.innerHeight / PX);
+    canvas.width = w;
+    canvas.height = h;
+    const half = COLUMN / 2 / PX;
+    colLeft = w / 2 - half;
+    colRight = w / 2 + half;
+
+    const target = Math.round((w * h) / 900);
+    sx = new Uint16Array(target);
+    sy = new Uint16Array(target);
+    sPhase = new Uint8Array(target);
+    sAlpha = new Float32Array(target);
+    sPlus = new Uint8Array(target);
+    sTwinkle = new Uint8Array(target);
+    n = 0;
+    let guard = target * 8;
+    let plus = 0;
+    while (n < target && guard-- > 0) {
+      const x = 2 + Math.floor(Math.random() * (w - 4));
+      const y = 2 + Math.floor(Math.random() * (h - 4));
+      if (inColumn(x) && Math.random() > CENTRE_KEEP) continue;
+      sx[n] = x;
+      sy[n] = y;
+      sPhase[n] = Math.floor(Math.random() * 8);
+      sAlpha[n] = 0.25 + Math.random() * 0.55;
+      const isPlus = plus < 6 && !inColumn(x) && Math.random() < 0.02;
+      if (isPlus) plus++;
+      sPlus[n] = isPlus ? 1 : 0;
+      sTwinkle[n] = Math.random() < 0.35 ? 1 : 0;
+      n++;
+    }
+
+    // crescent moon, top-right corner: a disc minus an offset disc
+    const R = 5;
+    const px: number[] = [];
+    for (let dy = 0; dy <= 2 * R; dy++)
+      for (let dx = 0; dx <= 2 * R; dx++) {
+        const a = (dx - R) ** 2 + (dy - R) ** 2 <= R * R + 1;
+        const b = (dx - R - 3) ** 2 + (dy - R + 2) ** 2 <= (R - 1) ** 2 + 1;
+        if (a && !b) px.push(dx, dy);
+      }
+    moon = Int16Array.from(px);
+    shooting = false;
+  }
+
+  function spawnShootingStar() {
+    const fromLeft = Math.random() < 0.5;
+    const margin = Math.max(colLeft, 0);
+    // Prefer the side margin when it is wide enough, else the top strip.
+    const sideOk = margin > 24;
+    shX = sideOk
+      ? fromLeft
+        ? Math.random() * margin * 0.6
+        : colRight + Math.random() * margin * 0.6
+      : Math.random() * w;
+    shY = Math.random() * h * 0.12;
+    const dir = shX < w / 2 ? 1 : -1;
+    shDx = SHOOT_STEP * dir * 0.8;
+    shDy = SHOOT_STEP * 0.6;
+    shAge = 0;
+    shooting = true;
+  }
+
+  function draw(t: number, animate: boolean) {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = star;
+    const step = Math.floor(t / FPS_MS);
+
+    for (let i = 0; i < n; i++) {
+      let a = sAlpha[i];
+      if (animate && sTwinkle[i]) a *= TWINKLE[(step + sPhase[i]) & 7];
+      ctx.globalAlpha = a;
+      const x = sx[i];
+      const y = sy[i];
+      ctx.fillRect(x, y, 1, 1);
+      if (sPlus[i]) {
+        ctx.fillRect(x - 1, y, 1, 1);
+        ctx.fillRect(x + 1, y, 1, 1);
+        ctx.fillRect(x, y - 1, 1, 1);
+        ctx.fillRect(x, y + 1, 1, 1);
+      }
+    }
+
+    // moon
+    ctx.globalAlpha = 0.8;
+    const ox = w - 20;
+    const oy = 8;
+    for (let i = 0; i < moon.length; i += 2)
+      ctx.fillRect(ox + moon[i], oy + moon[i + 1], 1, 1);
+
+    if (animate) {
+      if (!shooting && t >= nextShoot) spawnShootingStar();
+      if (shooting) {
+        ctx.fillStyle = accent;
+        for (let k = 0; k < SHOOT_TRAIL; k++) {
+          const x = Math.round(shX - (shDx * k) / SHOOT_STEP);
+          const y = Math.round(shY - (shDy * k) / SHOOT_STEP);
+          ctx.globalAlpha = 1 - k / SHOOT_TRAIL;
+          ctx.fillRect(x, y, 1, 1);
+        }
+        shX += shDx;
+        shY += shDy;
+        shAge++;
+        const hidden = inColumn(shX) && shY > h * 0.15;
+        if (hidden || shX < 0 || shX > w || shY > h || shAge > 30) {
+          shooting = false;
+          nextShoot = t + SHOOT_MIN + Math.random() * (SHOOT_MAX - SHOOT_MIN);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let stop: (() => void) | null = null;
+
+  function start() {
+    stop?.();
+    stop = null;
+    if (prefersReducedMotion()) {
+      draw(0, false);
+      return;
+    }
+    stop = runWhileVisible(canvas, (t) => draw(t, true), FPS_MS);
+  }
+
+  function reseed() {
+    seed();
+    nextShoot = performance.now() + SHOOT_MIN;
+    readColours();
+    start();
+  }
+
+  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(reseed, 200);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stop?.();
+      stop = null;
+    } else start();
+  });
+
+  const refreshColours = () => {
+    readColours();
+    if (prefersReducedMotion()) draw(0, false);
+  };
+  document.addEventListener("moodchange", refreshColours);
+  document.addEventListener("astro:after-swap", refreshColours);
+  document.addEventListener("astro:page-load", refreshColours);
+
+  reseed();
+</script>

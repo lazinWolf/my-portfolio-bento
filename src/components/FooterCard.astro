@@ -1,0 +1,33 @@
+---
+import Card from "./Card/index.astro";
+import PixelSprite from "./PixelSprite.astro";
+
+interface Props {
+  class?: string;
+  colSpan?: string;
+  rowSpan?: string;
+}
+const { class: className, colSpan, rowSpan } = Astro.props;
+---
+
+<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-4" centerY>
+  <div class="flex flex-col items-center justify-center gap-2 text-center">
+    <PixelSprite name="skull" play="hover" scale={2} />
+    <p class="m-0 text-3xs text-darkslate-300">
+      © {new Date().getFullYear()} · built with <a
+        class="text-darkslate-100 hover:text-primary-500"
+        href="https://astro.build/"
+        target="_blank"
+        rel="noopener">Astro</a
+      >
+    </p>
+    <p class="m-0 text-3xs text-darkslate-300">
+      based on <a
+        class="underline underline-offset-2 hover:text-primary-500"
+        href="https://github.com/Ladvace/astro-bento-portfolio"
+        target="_blank"
+        rel="noopener">astro-bento-portfolio</a
+      >
+    </p>
+  </div>
+</Card>

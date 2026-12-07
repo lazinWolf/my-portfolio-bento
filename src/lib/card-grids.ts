@@ -9,11 +9,14 @@ const CURSOR_TRAIL_OPACITY = [
   0.8, 0.7, 0.6, 0.5, 0.42, 0.34, 0.27, 0.21, 0.15, 0.1, 0.06, 0.03,
 ];
 
-const RIPPLE_STEP_MS = 90;
+const RIPPLE_STEP_MS = 125;
 const RIPPLE_SPAWN_CHANCE = 0.055;
 const RIPPLE_MAX_ACTIVE = 3;
 const RIPPLE_THICKNESS = 1.1;
-const RIPPLE_PEAK_OPACITY = 0.5;
+const RIPPLE_PEAK_OPACITY = 0.3;
+
+/* Stepped ~8fps feel for ambient tile backgrounds. */
+const STEP_MS = 125;
 
 let disposers: (() => void)[] = [];
 
@@ -83,7 +86,7 @@ function initPlaygroundGrid() {
   function paintCell(index: number, opacity: number) {
     const cell = cells[index];
     if (!cell) return;
-    cell.style.background = opacity > 0 ? "var(--primary-500)" : "";
+    cell.style.background = opacity > 0 ? "var(--darkslate-50)" : "";
     cell.style.opacity = opacity > 0 ? String(opacity) : "";
   }
 
@@ -148,7 +151,7 @@ function initPlaygroundGrid() {
       },
       totalCells,
       styledCell(
-        "border:0.5px solid rgba(255,255,255,0.03);transition:background 0.4s,opacity 0.4s;",
+        "border:0.5px solid color-mix(in srgb,var(--darkslate-50) 5%,transparent);",
       ),
     );
     level = new Float32Array(totalCells);
@@ -162,7 +165,7 @@ function initPlaygroundGrid() {
   disposers.push(runWhileVisible(container, step, RIPPLE_STEP_MS));
 
   const card = document
-    .querySelector<HTMLElement>('a[href="playground"]')
+    .querySelector<HTMLElement>('a[href="/playground"]')
     ?.closest<HTMLElement>(".card");
   let trailIndices: number[] = [];
 
@@ -178,7 +181,7 @@ function initPlaygroundGrid() {
       const cell = cells[cellIndex];
       if (!cell) return;
       cell.style.transition = "none";
-      cell.style.background = "var(--primary-500)";
+      cell.style.background = "var(--darkslate-50)";
       cell.style.opacity = String(CURSOR_TRAIL_OPACITY[trailPos] ?? 0);
     });
 
@@ -237,7 +240,7 @@ function initGuestbookGrid() {
   const SETTLE_DELAY_MS = 900;
   const TURN_STAGGER_MS = 140;
   const SETTLE_STAGGER_MS = 450;
-  const WAVE_FRAME_MS = 33;
+  const WAVE_FRAME_MS = 125;
   let cols = 1;
   let rows = 1;
   let side = 0;
@@ -277,7 +280,7 @@ function initGuestbookGrid() {
       for (let p = 0; p < PLANKS_PER_TILE; p++) {
         const plank = document.createElement("div");
         plank.style.cssText =
-          "flex:1;border-radius:2px;background:var(--primary-500);";
+          "flex:1;border-radius:2px;background:var(--darkslate-50);";
         tile.appendChild(plank);
       }
     });
@@ -362,7 +365,7 @@ function initBlogGrid() {
   const { cols, rows, cells } = buildFixedGrid(
     container,
     18,
-    "border-radius:50%;margin:4px;box-sizing:border-box;border:1px solid var(--primary-500);opacity:0;",
+    "border-radius:50%;margin:4px;box-sizing:border-box;border:1px solid var(--darkslate-50);opacity:0;",
     2,
   );
 
@@ -383,12 +386,12 @@ function initBlogGrid() {
     for (let i = 0; i < cells.length; i++) {
       cells[i].style.opacity = Math.max(
         0,
-        Math.cos(time - phases[i]) * 0.35,
+        Math.cos(time - phases[i]) * 0.2,
       ).toFixed(3);
     }
   };
 
-  disposers.push(runWhileVisible(container, animate));
+  disposers.push(runWhileVisible(container, animate, STEP_MS));
 }
 
 function initWorksGrid() {
@@ -398,7 +401,7 @@ function initWorksGrid() {
   const { cols, rows, cells } = buildFixedGrid(
     container,
     16,
-    "margin:3px;border-radius:2px;box-sizing:border-box;background:var(--primary-500);opacity:0;",
+    "margin:3px;border-radius:2px;box-sizing:border-box;background:var(--darkslate-50);opacity:0;",
   );
 
   const span = cols + rows;
@@ -407,11 +410,11 @@ function initWorksGrid() {
     for (let i = 0; i < cells.length; i++) {
       const diagonal = (i % cols) + Math.floor(i / cols);
       const dist = Math.abs(diagonal - head);
-      cells[i].style.opacity = Math.max(0, 0.4 - dist * 0.12).toFixed(3);
+      cells[i].style.opacity = Math.max(0, 0.2 - dist * 0.06).toFixed(3);
     }
   };
 
-  disposers.push(runWhileVisible(container, animate));
+  disposers.push(runWhileVisible(container, animate, STEP_MS));
 }
 
 function teardown() {

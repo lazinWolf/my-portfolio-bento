@@ -124,7 +124,7 @@ const SlidingImgesLoader = () => {
         onClick={() => {
           customTimeline.play();
         }}
-        class="absolute right-4 top-4 text-white cursor-pointer bg-neutral-900 hover:bg-neutral-800 w-fit px-4 py-2 border-1 border-solid border-neutral-600 rounded-lg z-20 flex gap-2 items-center"
+        class="absolute right-4 top-4 text-darkslate-50 cursor-pointer bg-neutral-900 hover:bg-neutral-800 w-fit px-4 py-2 border-1 border-solid border-neutral-600 rounded-lg z-20 flex gap-2 items-center"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"

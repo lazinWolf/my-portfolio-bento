@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import BackLink from "../../components/BackLink.astro";
+import PixelSprite from "../../components/PixelSprite.astro";
 import { formatDate } from "../../lib/helpers";
 import { SITE } from "../../site-config";
 
@@ -13,26 +14,34 @@ const posts = (await getCollection("blog")).sort(
 ---
 
 <Layout
-  description="Software developer with strong focus on the user experience animations and micro interactions"
+  description={`Writing by ${SITE.author.fullName} on backends, systems and AI`}
   title={`${SITE.author.fullName} - Blog`}
 >
   <main
     class="w-screen min-h-screen flex flex-col justify-start items-start max-w-3xl mx-auto p-8"
   >
     <BackLink href="/" class="mb-8" />
-    <h1 class="text-4xl font-bold mb-4 text-neutral-100">Posts</h1>
+    <h1 class="font-pixel text-4xl mb-4 text-darkslate-50">Posts</h1>
     {
       posts.length === 0 ? (
-        <p class="text-darkslate-300 text-sm">
-          Nothing to say right now... check back later (or don't, no pressure
-          🙃)
-        </p>
+        <div class="flex flex-col items-start gap-3">
+          <PixelSprite name="ghost" play="loop" scale={4} label="ghost" />
+          <p class="text-darkslate-300 text-sm m-0">
+            Nothing here yet. In the meantime, I write on{" "}
+            <a
+              href={SITE.links.medium}
+              class="underline underline-offset-4 hover:text-primary-500"
+              rel="me noopener"
+              target="_blank">Medium</a
+            >.
+          </p>
+        </div>
       ) : (
         <ul class="w-full flex flex-col divide-y divide-darkslate-400">
           {posts.map(({ id, data }) => (
             <li class="py-5">
               <a href={`/blog/${id}`} class="group flex flex-col gap-1">
-                <span class="text-xl font-semibold text-neutral-100 group-hover:text-primary-500 transition-colors duration-150">
+                <span class="text-xl font-semibold text-darkslate-50 group-hover:text-primary-500 transition-colors duration-150">
                   {data.title}
                 </span>
                 {data.pubDate && (

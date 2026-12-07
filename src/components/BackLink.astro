@@ -12,11 +12,11 @@ const {
 } = Astro.props;
 ---
 
-<span class:list={["btn-shell btn-shell--flat inline-flex w-fit", extraClass]}>
+<span class:list={["inline-flex w-fit", extraClass]}>
   <a
     href={href}
-    class="btn--ns btn-chrome inline-flex items-center w-fit px-4 py-2 rounded-lg"
+    class="btn-chrome font-pixel inline-flex items-center w-fit px-4 py-2 text-sm"
   >
-    {label}
+    &lt; {label}
   </a>
 </span>

@@ -5,6 +5,7 @@ import {
   count,
   eq,
   isNull,
+  guestbookConfigured,
 } from "../../lib/db";
 import type { APIRoute } from "astro";
 import { invalidateGuestbook } from "../../lib/guestbook-cache";
@@ -28,6 +29,8 @@ import {
 } from "../../lib/guestbook-validate";
 
 export const GET: APIRoute = async ({ url }) => {
+  if (!guestbookConfigured)
+    return Response.json({ error: "Guestbook offline" }, { status: 503 });
   try {
     const page = parsePage(url.searchParams.get("page"));
 
@@ -72,6 +75,8 @@ export const POST: APIRoute = async ({
   cookies,
   clientAddress,
 }) => {
+  if (!guestbookConfigured)
+    return Response.json({ error: "Guestbook offline" }, { status: 503 });
   try {
     const body = await readBody(request);
     const message = cleanMessage(body.message);

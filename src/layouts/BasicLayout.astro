@@ -4,42 +4,8 @@ import { ClientRouter } from "astro:transitions";
 import { Icon } from "astro-icon/components";
 import { Font } from "astro:assets";
 import { SITE } from "../site-config";
-import AvatarCompanion from "../components/AvatarCompanion.astro";
+import CosmicBackdrop from "../components/CosmicBackdrop.astro";
 import GridTransition from "../components/GridTransition.astro";
-import StylePanel from "../components/StylePanel.astro";
-import { BUTTON_FRAME, cssVars } from "../lib/nine-slice";
-import { SHEET_BY_THEME } from "../lib/avatar-sprite.mjs";
-
-const buttonFrameVars = `:root{${cssVars(BUTTON_FRAME)}}`;
-
-const showsAvatar = Astro.url.pathname.replace(/\/+$/, "") === "";
-
-const headBootstrap = `
-  try {
-    if ((localStorage.getItem("cardBorder") ?? "custom") === "custom")
-      document.documentElement.classList.add("cards-custom");
-    if (localStorage.getItem("companionEnabled") === "false")
-      document.documentElement.classList.add("companion-off");
-    ${
-      showsAvatar
-        ? `
-    var sheetsByTheme = ${JSON.stringify(SHEET_BY_THEME)};
-    var sheetUrl =
-      sheetsByTheme[localStorage.getItem("theme")] || sheetsByTheme.default;
-    document.documentElement.style.setProperty(
-      "--memoji-sheet",
-      'url("' + sheetUrl + '")',
-    );
-    var preloadLink = document.createElement("link");
-    preloadLink.rel = "preload";
-    preloadLink.as = "image";
-    preloadLink.href = sheetUrl;
-    preloadLink.fetchPriority = "high";
-    document.head.appendChild(preloadLink);`
-        : ""
-    }
-  } catch {}
-`;
 
 interface Props {
   title: string;
@@ -47,7 +13,6 @@ interface Props {
   page?: "blog" | "work";
   pubDate?: string;
   hideSoundToggle?: boolean;
-  hideCompanion?: boolean;
   noindex?: boolean;
 }
 
@@ -57,9 +22,10 @@ const {
   page,
   pubDate,
   hideSoundToggle,
-  hideCompanion,
   noindex,
 } = Astro.props;
+const umamiId = import.meta.env.UMAMI_WEBSITE_ID;
+const ahrefsKey = import.meta.env.AHREFS_ANALYTICS_KEY;
 const image = `${Astro.url.origin}/og-image.png`;
 
 const schema =
@@ -122,9 +88,8 @@ const schema =
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <Font cssVariable="--font-cabinet-grotesk" preload />
+    <Font cssVariable="--font-pixel" preload />
     <Font cssVariable="--font-satoshi" preload />
-    <script is:inline set:html={headBootstrap} />
     <ClientRouter />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
@@ -142,7 +107,7 @@ const schema =
         : "index, follow"}
       name="robots"
     />
-    <meta name="theme-color" content="#171717" />
+    <meta name="theme-color" content="#000000" />
     <meta name="author" content={SITE.author.fullName} />
     <meta
       name="keywords"
@@ -175,58 +140,62 @@ const schema =
     />
 
     <link href={Astro.url.href} rel="canonical" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${SITE.author.shortName} RSS`}
+      href="/rss.xml"
+    />
     <script
       is:inline
       set:html={JSON.stringify(schema)}
       type="application/ld+json"
     />
-    <script
-      defer
-      is:inline
-      src="https://cloud.umami.is/script.js"
-      data-website-id={import.meta.env.UMAMI_WEBSITE_ID}
-      data-domains={SITE.site.domain}></script>
-    <script
-      src="https://analytics.ahrefs.com/analytics.js"
-      data-key={import.meta.env.AHREFS_ANALYTICS_KEY}
-      async></script>
-
-    <style is:inline set:html={buttonFrameVars}></style>
+    {
+      umamiId && (
+        <script
+          defer
+          is:inline
+          src="https://cloud.umami.is/script.js"
+          data-website-id={umamiId}
+          data-domains={SITE.site.domain}
+        />
+      )
+    }
+    {
+      ahrefsKey && (
+        <script
+          src="https://analytics.ahrefs.com/analytics.js"
+          data-key={ahrefsKey}
+          async
+        />
+      )
+    }
   </head>
-  <body class="bg-darkslate-700 flex flex-col justify-center items-center">
+  <body class="flex flex-col justify-center items-center text-darkslate-50">
     <script is:inline>
       try {
-        var b = document.body;
-        var t = localStorage.getItem("theme");
-        if (t && t !== "default") b.classList.add(t);
-        if ((localStorage.getItem("cardBorder") ?? "custom") !== "custom") {
-          var s = localStorage.getItem("portfolioStyle");
-          if (s && s !== "default") b.classList.add(s);
-        }
+        var m = localStorage.getItem("mood");
+        if (m && m !== "bone") document.body.classList.add("mood-" + m);
       } catch {}
     </script>
+    <CosmicBackdrop />
     <GridTransition />
     <slot />
     {
-      (!hideSoundToggle || !hideCompanion) && (
-        <div class="fixed bottom-4 right-4 md:bottom-6 z-50 flex flex-col items-center gap-2">
-          {!hideSoundToggle && <StylePanel />}
-          {!hideCompanion && <AvatarCompanion />}
-          {!hideSoundToggle && (
-            <button
-              id="sound-toggle"
-              aria-label="Toggle sound"
-              title="Toggle sound"
-              class="chrome--ns w-9 h-9 flex items-center justify-center rounded-lg bg-darkslate-500 border border-darkslate-400 hover:border-primary-500 transition-all duration-200 text-white shadow-lg"
-            >
-              <Icon id="sound-icon-on" name="pixel-sound-on" class="w-4 h-4" />
-              <Icon
-                id="sound-icon-off"
-                name="pixel-sound-off"
-                class="w-4 h-4 hidden"
-              />
-            </button>
-          )}
+      !hideSoundToggle && (
+        <div class="fixed bottom-4 right-4 md:bottom-6 z-50">
+          <button
+            id="sound-toggle"
+            type="button"
+            aria-label="Sound"
+            aria-pressed="false"
+            title="Sound"
+            class="w-9 h-9 flex items-center justify-center bg-darkslate-500 border border-darkslate-400 hover:border-primary-500 text-darkslate-100 transition-colors duration-100"
+          >
+            <Icon id="sound-icon-on" name="pixel-sound-on" class="w-4 h-4 hidden" />
+            <Icon id="sound-icon-off" name="pixel-sound-off" class="w-4 h-4" />
+          </button>
         </div>
       )
     }
@@ -234,12 +203,11 @@ const schema =
 </html>
 
 <script>
-  import { initNineSliceFallback } from "../lib/nine-slice-fallback";
   import { CARD_HOVER, play } from "../lib/sound";
+  import { applyAppearance } from "../lib/appearance";
   import { SITE } from "../site-config";
 
-  let disposeNineSlice: (() => void) | null = null;
-  let soundEnabled = localStorage.getItem("soundEnabled") !== "false";
+  let soundEnabled = localStorage.getItem("soundEnabled") === "true";
 
   const playCardHover = () => play(CARD_HOVER);
 
@@ -250,6 +218,15 @@ const schema =
     document
       .getElementById("sound-icon-off")
       ?.classList.toggle("hidden", soundEnabled);
+    document
+      .getElementById("sound-toggle")
+      ?.setAttribute("aria-pressed", String(soundEnabled));
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem("soundEnabled", String(soundEnabled));
+    updateToggleIcon();
   }
 
   function attachCardSounds() {
@@ -258,49 +235,28 @@ const schema =
       card.addEventListener("mouseenter", playCardHover);
     });
 
-    document.getElementById("sound-toggle")?.addEventListener("click", () => {
-      soundEnabled = !soundEnabled;
-      localStorage.setItem("soundEnabled", String(soundEnabled));
-      updateToggleIcon();
-    });
+    const toggle = document.getElementById("sound-toggle");
+    toggle?.removeEventListener("click", toggleSound);
+    toggle?.addEventListener("click", toggleSound);
   }
 
+  document.addEventListener("astro:after-swap", () => applyAppearance());
+
   document.addEventListener("astro:page-load", () => {
-    soundEnabled = localStorage.getItem("soundEnabled") !== "false";
+    soundEnabled = localStorage.getItem("soundEnabled") === "true";
     updateToggleIcon();
     attachCardSounds();
-    disposeNineSlice?.();
-    disposeNineSlice = initNineSliceFallback();
   });
 
-  document.addEventListener("astro:before-swap", () => {
-    disposeNineSlice?.();
-    disposeNineSlice = null;
-  });
-
+  const host = (url: string) =>
+    url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
   console.log(
-    "%c\n" +
-      "  .-. (  ) .-.   .-. (  ) .-.   .-.\n" +
-      " (* *)( ** )* *) (* *)( ** )(* *) (* *)\n" +
-      "  `-'  `--' `-'   `-'  `--' `-'   `-'\n" +
-      "   |    |    |     |    |    |     |\n" +
-      "   |    |    |     |    |    |     |\n" +
-      "---+----+----+-----+----+----+-----+---\n" +
-      " ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n" +
-      "   ~    ~    ~     ~    ~    ~     ~\n",
-    "color:var(--primary-500);font-family:monospace;font-size:11px;line-height:1.5;",
+    "%c\n   .-.\n  (o o)  boo.\n  | O \\\n   \\   \\\n    `~~~'\n",
+    "color:#ecebe6;font-family:monospace;font-size:12px;line-height:1.3;",
   );
   console.log(
-    "%cMate, what are you looking for here? 😄",
-    "color:var(--primary-400);font-size:15px;font-weight:bold;",
-  );
-  console.log(
-    "%cJust send me a message, I'd love to connect.\n",
-    "color:var(--darkslate-200);font-size:12px;",
-  );
-  console.log(
-    `%c💼  ${SITE.links.linkedin.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}\n📧  ${SITE.links.email}`,
-    "color:var(--primary-300);font-size:12px;line-height:2;",
+    `%cPoking around? Say hi: ${SITE.links.email} / ${host(SITE.links.github)}`,
+    "color:#b9b6ae;font-family:monospace;font-size:12px;",
   );
 </script>
 
@@ -332,14 +288,6 @@ const schema =
     -webkit-font-smoothing: antialiased;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family: var(--font-cabinet-grotesk);
-  }
   p {
     font-family: var(--font-satoshi);
   }

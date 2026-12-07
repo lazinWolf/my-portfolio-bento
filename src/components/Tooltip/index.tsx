@@ -71,7 +71,7 @@ function Tooltip(props: Props) {
 
       <Show when={isVisible()}>
         <div class="tt-shell absolute left-1/2 -translate-x-1/2 -translate-y-26 mt-1 z-10">
-          <div class="tt--ns w-auto max-h-[70px] p-2 bg-black text-white text-center rounded-lg shadow-custom shadow-primary-500 border border-primary-500 whitespace-normal after:content-[''] after:block after:rotate-45 after:w-4 after:h-4 after:shadow-custom after:shadow-primary-500 after:absolute after:-bottom-2 after:-translate-x-1/2 after:left-1/2 after:bg-black after:z-20">
+          <div class="w-auto max-h-[70px] p-2 bg-darkslate-700 text-darkslate-50 font-pixel text-xs text-center shadow-custom shadow-primary-500 border border-primary-500 whitespace-normal after:content-[''] after:block after:rotate-45 after:w-3 after:h-3 after:shadow-custom after:shadow-primary-500 after:absolute after:-bottom-1.5 after:-translate-x-1/2 after:left-1/2 after:bg-darkslate-700 after:z-20">
             <p class="w-max">{currentMessage()}</p>
           </div>
         </div>

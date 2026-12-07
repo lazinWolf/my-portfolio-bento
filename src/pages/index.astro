@@ -2,22 +2,53 @@
 import Layout from "../layouts/Layout.astro";
 import Card from "../components/Card/index.astro";
 import IntroCard from "../components/IntroCard.astro";
-import ContactsCard from "../components/ContactsCard.astro";
-import ThemeChangeCard from "../components/ThemeChangeCard.astro";
-import TimeZone from "../components/TimeZoneCard.astro";
-import AboutMe from "../components/AboutMe.astro";
+import LinksCard from "../components/LinksCard.astro";
 import Now from "../components/Now.astro";
-import Globe from "../components/Globe";
-import PixelHeart from "../components/PixelHeart.astro";
-import { getCollection } from "astro:content";
+import LocationCard from "../components/LocationCard.astro";
+import WorksCard from "../components/WorksCard.astro";
+import AboutMe from "../components/AboutMe.astro";
+import WritingCard from "../components/WritingCard.astro";
+import InterestsCard from "../components/InterestsCard.astro";
+import ThemeChangeCard from "../components/ThemeChangeCard.astro";
+import FooterCard from "../components/FooterCard.astro";
 import { SITE } from "../site-config";
 
 export const prerender = true;
 
-const hasWorks = (await getCollection("works")).length > 0;
-const hasBlog = (await getCollection("blog")).length > 0;
-const showWorks = hasWorks;
-const showBlog = hasBlog || !hasWorks;
+/*
+ * Explicit placement on lg (4 cols x 8 rows). Removing a tile leaves a hole
+ * instead of reflowing the others. md = 2 cols, flowing in DOM order, which
+ * is also the mobile order: intro, links/resume, now, works, location, rest.
+ *
+ *  c1   c2   c3      c4
+ *  INTRO 2x3 LINKS   NOW        r1
+ *            1x3     LOCATION   r2-3 (1x2)
+ *  WORKS 2x3 STACK   WRITING    r4-6
+ *  INTERESTS PLAY    GUESTBOOK  r7
+ *  2x2       MOOD    FOOTER     r8
+ */
+const P = {
+  intro: "md:col-span-2 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:row-span-3",
+  links: "md:col-span-1 lg:col-start-3 lg:row-start-1 lg:row-span-3",
+  now: "md:col-span-1 lg:col-start-4 lg:row-start-1 lg:row-span-1",
+  works: "md:col-span-2 lg:col-span-2 lg:col-start-1 lg:row-start-4 lg:row-span-3",
+  location: "md:col-span-1 md:row-span-2 lg:col-start-4 lg:row-start-2 lg:row-span-2",
+  about: "md:col-span-1 md:row-span-2 lg:col-start-3 lg:row-start-4 lg:row-span-3",
+  writing: "md:col-span-2 lg:col-span-1 lg:col-start-4 lg:row-start-4 lg:row-span-3",
+  interests: "md:col-span-2 lg:col-span-2 lg:col-start-1 lg:row-start-7 lg:row-span-2",
+  playground: "md:col-span-1 lg:col-start-3 lg:row-start-7 lg:row-span-1",
+  guestbook: "md:col-span-1 lg:col-start-4 lg:row-start-7 lg:row-span-1",
+  mood: "md:col-span-1 lg:col-start-3 lg:row-start-8 lg:row-span-1",
+  footer: "md:col-span-1 lg:col-start-4 lg:row-start-8 lg:row-span-1",
+};
+// UnoCSS needs complete class strings; split here for the Card colSpan prop.
+const span = (s: string) => s.split(" ").filter((c) => /col-span/.test(c)).join(" ");
+const rest = (s: string) => s.split(" ").filter((c) => !/^(md|lg):col-span/.test(c)).join(" ");
+const cols = (s: string) => span(s) || "md:col-span-1";
+const place = (key: keyof typeof P) => ({
+  colSpan: cols(P[key]),
+  class: rest(P[key]),
+});
 ---
 
 <script>
@@ -31,31 +62,29 @@ const showBlog = hasBlog || !hasWorks;
 </script>
 
 <Layout
-  description={`I'm a developer based in ${SITE.location.countryName}, passionate about user experience and specializing in engaging animations and micro-interactions. My primary tools of choice include: JavaScript, React, Solid.js, Astro, Svelte, and Node.js.`}
+  description={`${SITE.author.fullName}, ${SITE.author.jobTitle} based in ${SITE.location.countryName}. ${SITE.author.tagline}`}
   title={`${SITE.author.fullName} - ${SITE.author.jobTitle}`}
 >
   <main
-    class="text-white m-auto p-2 grid gap-2 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:grid-cols-2 md:p-6 lg:h-[max(100dvh,720px)] lg:grid-rows-8 lg:grid-cols-4"
+    class="text-darkslate-50 m-auto p-2 grid gap-3 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:grid-cols-2 md:auto-rows-[minmax(8rem,auto)] md:p-6 lg:gap-4 lg:h-[max(100dvh,720px)] lg:grid-cols-4 lg:grid-rows-8 lg:auto-rows-fr"
   >
-    <IntroCard />
-    <AboutMe />
-    <ContactsCard />
-    <TimeZone />
-    <Now />
-    <Card href="playground" colSpan="md:col-span-1" rowSpan="md:row-span-1">
+    <IntroCard {...place("intro")} />
+    <LinksCard {...place("links")} />
+    <Now {...place("now")} />
+    <WorksCard {...place("works")} />
+    <LocationCard {...place("location")} />
+    <AboutMe {...place("about")} />
+    <WritingCard {...place("writing")} />
+    <InterestsCard {...place("interests")} />
+    <Card href="/playground" {...place("playground")}>
       <div slot="background" class="absolute inset-0 -z-10 overflow-hidden">
         <div id="playground-grid" class="absolute inset-0"></div>
       </div>
       <div class="flex-1 flex items-center">
-        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Playground</h2>
+        <h2 class="font-pixel text-lg m-0">Playground</h2>
       </div>
     </Card>
-    <Card
-      href="/guestbook"
-      colSpan="md:col-span-1 w-full"
-      rowSpan="md:row-span-1"
-      prefetch="viewport"
-    >
+    <Card href="/guestbook" prefetch="viewport" {...place("guestbook")}>
       <div
         slot="background"
         id="guestbook-grid"
@@ -64,69 +93,12 @@ const showBlog = hasBlog || !hasWorks;
       >
       </div>
       <div class="flex-1 flex items-center">
-        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Guestbook</h2>
+        <h2 class="font-pixel text-lg m-0">Guestbook</h2>
       </div>
     </Card>
-    <div
-      class:list={[
-        "grid gap-2 md:col-span-1 md:row-span-1",
-        showWorks && showBlog && "grid-cols-2",
-      ]}
-    >
-      {
-        showWorks && (
-          <Card href="/works" colSpan="col-span-1" class="h-full">
-            <div
-              slot="background"
-              id="works-bg"
-              class="absolute inset-0 overflow-hidden pointer-events-none"
-              aria-hidden="true"
-            />
-            <div class="flex-1 flex items-center">
-              <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">
-                Works
-              </h2>
-            </div>
-          </Card>
-        )
-      }
-      {
-        showBlog && (
-          <Card href="/blog" colSpan="col-span-1" class="h-full">
-            <div
-              slot="background"
-              id="blog-bg"
-              class="absolute inset-0 overflow-hidden pointer-events-none"
-              aria-hidden="true"
-            />
-            <div class="flex-1 flex items-center">
-              <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Blog</h2>
-            </div>
-          </Card>
-        )
-      }
+    <div class:list={["min-w-0", P.mood]}>
+      <ThemeChangeCard />
     </div>
-    <Card colSpan="md:col-span-1" href="travel" rowSpan="md:row-span-1">
-      <div class="flex items-center">
-        <div class="w-13 h-13 flex-shrink-0 relative z-0">
-          <Globe client:visible scale={24} />
-        </div>
-        <h2 class="text-lg font-bold m-0 relative z-20 -ml-5 min-w-0">
-          Countries I visited
-        </h2>
-      </div>
-    </Card>
-    <ThemeChangeCard />
-    <Card colSpan="md:col-span-1" rowSpan="md:row-span-1">
-      <div class="flex h-full items-center justify-center">
-        <p class="text-3xs text-center whitespace-nowrap">
-          © {new Date().getFullYear()} · Crafted with <PixelHeart /> using <a
-            class="text-red-500"
-            href="https://astro.build/"
-            target="_blank">Astro</a
-          > by Me.
-        </p>
-      </div>
-    </Card>
+    <FooterCard {...place("footer")} />
   </main>
 </Layout>

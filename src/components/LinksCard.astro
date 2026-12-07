@@ -1,0 +1,74 @@
+---
+import Card from "./Card/index.astro";
+import { SITE } from "../site-config";
+
+interface Props {
+  class?: string;
+  colSpan?: string;
+  rowSpan?: string;
+}
+const { class: className, colSpan, rowSpan } = Astro.props;
+
+const rows = [
+  {
+    label: "Résumé",
+    href: SITE.links.resume,
+    note: "pdf",
+    strong: true,
+    external: false,
+  },
+  ...SITE.hub.map((l) => ({
+    label: l.label,
+    href: l.href,
+    note: l.note,
+    strong: false,
+    external: !l.href.startsWith("mailto:"),
+  })),
+];
+
+const ROW =
+  "flex items-center justify-between gap-2 px-2 py-1.5 -mx-2 rounded border border-transparent hover:border-primary-500 hover:bg-darkslate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 transition-colors group/row";
+---
+
+<Card
+  colSpan={colSpan}
+  rowSpan={rowSpan}
+  class={className}
+  title="Find me"
+  padding="p-5"
+>
+  <ul class="list-none m-0 mt-3 p-0 flex flex-col gap-1">
+    {
+      rows.map((r) => (
+        <li>
+          <a
+            href={r.href}
+            class:list={[ROW, r.strong && "bg-darkslate-600 border-darkslate-400"]}
+            target={r.external ? "_blank" : undefined}
+            rel={r.external ? "me noopener" : undefined}
+          >
+            <span class="min-w-0">
+              <span
+                class:list={[
+                  "block font-pixel text-sm truncate",
+                  r.strong ? "text-primary-500" : "text-darkslate-50",
+                ]}
+              >
+                {r.label}
+              </span>
+              {r.note && (
+                <span class="block text-3xs text-darkslate-300">{r.note}</span>
+              )}
+            </span>
+            <span
+              aria-hidden="true"
+              class="font-pixel text-darkslate-300 group-hover/row:text-primary-500 group-hover/row:translate-x-0.5 transition-transform"
+            >
+              {r.external ? "↗" : "→"}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</Card>

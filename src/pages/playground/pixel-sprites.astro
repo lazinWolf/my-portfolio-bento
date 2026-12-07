@@ -36,10 +36,10 @@ const scales = [2, 4, 6];
     <div class="row">
       {
         names.map((name) => (
-          <div class="group box" tabindex="0">
+          <button type="button" class="group box">
             <PixelSprite name={name} scale={4} play="hover" accent="#b3262e" />
             <span>{name}</span>
-          </div>
+          </button>
         ))
       }
     </div>
@@ -89,6 +89,10 @@ const scales = [2, 4, 6];
     opacity: 0.5;
   }
   .box {
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
     display: grid;
     justify-items: center;
     gap: 0.5rem;

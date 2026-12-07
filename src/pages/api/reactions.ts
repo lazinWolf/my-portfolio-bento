@@ -1,4 +1,4 @@
-import { db, Guestbook as GuestbookTable, eq, sql } from "../../lib/db";
+import { db, Guestbook as GuestbookTable, eq, sql, guestbookConfigured } from "../../lib/db";
 import type { APIRoute } from "astro";
 import { getSecret } from "astro:env/server";
 import { invalidateGuestbook } from "../../lib/guestbook-cache";
@@ -13,6 +13,8 @@ import {
 } from "../../lib/guestbook-validate";
 
 export const POST: APIRoute = async ({ request, cache, clientAddress }) => {
+  if (!guestbookConfigured)
+    return Response.json({ error: "Guestbook offline" }, { status: 503 });
   try {
     const data = await readBody(request);
     const id = cleanId(data.id);

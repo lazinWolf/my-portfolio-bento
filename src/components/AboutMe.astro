@@ -1,68 +1,39 @@
 ---
 import Card from "./Card/index.astro";
 
+interface Props {
+  class?: string;
+  colSpan?: string;
+  rowSpan?: string;
+}
+const { class: className, colSpan, rowSpan } = Astro.props;
+
+/* TODO(owner): confirm or replace every item; placeholders for a backend/systems/AI role. */
 const stack = [
-  { group: "Languages", items: ["TypeScript", "CSS / SCSS"] },
-  {
-    group: "Frontend",
-    items: [
-      "React",
-      "Next.js",
-      "Astro",
-      "Solid.js",
-      "Svelte",
-      "Qwik",
-      "React Native",
-      "Electron",
-    ],
-  },
-  {
-    group: "Styling & motion",
-    items: ["Tailwind", "UnoCSS", "GSAP", "Motion", "Rive", "Three.js"],
-  },
-  {
-    group: "Backend & APIs",
-    items: ["Node.js", "NestJS", "Express", "tRPC", "better-auth"],
-  },
-  {
-    group: "Databases",
-    items: ["PostgreSQL", "MongoDB", "Prisma"],
-  },
-  {
-    group: "Design & content",
-    items: [
-      "Figma",
-      "Adobe Illustrator",
-      "Blender",
-      "Strapi",
-      "UX / UI",
-      "SEO",
-    ],
-  },
+  { group: "Languages", items: ["Python", "Go", "TypeScript", "SQL"] },
+  { group: "Backend", items: ["REST / gRPC", "Node.js", "FastAPI"] },
+  { group: "Data & infra", items: ["PostgreSQL", "Redis", "Docker", "Linux"] },
+  { group: "AI", items: ["PyTorch", "LLM tooling", "RAG"] },
 ];
 
 const CHIP =
-  "text-2xs px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100 hover:border-primary-500 hover:text-white transition-colors duration-150";
+  "text-2xs px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100";
 ---
 
-<Card
-  colSpan="md:col-span-1"
-  rowSpan="md:row-span-6"
-  title="Stack & tools"
-  class="pad-lg"
->
+<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-5">
+  <h2 class="m-0 mb-3 font-pixel text-xl">Stack</h2>
   <div class="flex flex-col gap-3">
     {
       stack.map(({ group, items }) => (
         <div class="flex flex-col gap-1.5">
-          <span class="text-3xs uppercase tracking-wider text-darkslate-300">
+          <span class="text-3xs uppercase tracking-widest text-darkslate-300 font-pixel">
             {group}
           </span>
-          <div class="flex flex-wrap gap-1.5">
+          <ul class="list-none m-0 p-0 flex flex-wrap gap-1.5">
             {items.map((label) => (
-              <span class={CHIP}>{label}</span>
+              <li class={CHIP}>{label}</li>
             ))}
-          </div>
+          </ul>
         </div>
       ))
     }

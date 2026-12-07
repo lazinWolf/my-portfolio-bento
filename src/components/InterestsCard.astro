@@ -1,0 +1,46 @@
+---
+import Card from "./Card/index.astro";
+import PixelSprite from "./PixelSprite.astro";
+
+interface Props {
+  class?: string;
+  colSpan?: string;
+  rowSpan?: string;
+}
+const { class: className, colSpan, rowSpan } = Astro.props;
+
+/* TODO(owner): replace placeholders with your real music and interests. */
+const NOW_PLAYING = { track: "Track name", artist: "Artist (TODO)" };
+const INTERESTS = ["Music", "Late-night builds", "Pixel art", "Horror films"];
+---
+
+<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-5">
+  <div class="flex flex-col gap-4 h-full justify-between">
+    <div class="flex items-baseline justify-between">
+      <h2 class="m-0 font-pixel text-xl">Off the clock</h2>
+      <span class="font-pixel text-3xs text-darkslate-300 uppercase tracking-widest">lo-fi</span>
+    </div>
+    <div class="flex items-center gap-4 border border-dashed border-darkslate-400 rounded p-3">
+      <PixelSprite name="cassette" play="hover" scale={3} label="cassette" />
+      <div class="min-w-0 flex-1">
+        <p class="m-0 font-pixel text-3xs uppercase tracking-widest text-darkslate-300">
+          on rotation
+        </p>
+        <p class="m-0 font-pixel text-sm text-darkslate-50 truncate">
+          {NOW_PLAYING.track}
+        </p>
+        <p class="m-0 text-xs text-darkslate-300 truncate">{NOW_PLAYING.artist}</p>
+      </div>
+      <PixelSprite name="notes" play="loop" scale={2} />
+    </div>
+    <ul class="list-none m-0 p-0 flex flex-wrap gap-1.5">
+      {
+        INTERESTS.map((i) => (
+          <li class="text-2xs px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100">
+            {i}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Card>

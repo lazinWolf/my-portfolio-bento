@@ -1,7 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
 import Content from "./Content.astro";
-import { CARD_FRAME, cssVars } from "../../lib/nine-slice";
 
 interface Props {
   title?: string;
@@ -13,6 +12,7 @@ interface Props {
   arrowCorner?: boolean;
   centerY?: boolean;
   prefetch?: "hover" | "viewport" | "load" | "tap";
+  /** Deprecated, ignored (nine-slice frames were removed). */
   nsPadY?: string;
   class?: string;
 }
@@ -27,27 +27,20 @@ const {
   arrowCorner,
   centerY,
   prefetch,
-  nsPadY,
   class: className,
 } = Astro.props;
 
-const chrome = `bg-darkslate-500 shadow-lg rounded-lg border border-darkslate-400 hover:border-primary-500 card--ns`;
-
-const nsVars = cssVars({
-  ...CARD_FRAME,
-  "--ns-pad-y": nsPadY,
-});
+const chrome = `bg-darkslate-500 rounded-sm border border-darkslate-400 hover:border-primary-500`;
 ---
 
 <div
-  class={`card group overflow-hidden min-w-0 transfor-y-[-40%] ${chrome} align-start flex-none ${
+  class={`card group overflow-hidden min-w-0 ${chrome} align-start flex-none ${
     height || "h-full"
   } ${
     href || centerY ? "flex flex-col justify-center" : "justify-start"
-  } relative transform perspective-1200 w-full transition-[border-color,box-shadow,background-color,transform] duration-150 ease-out col-span-1 ${
+  } relative w-full col-span-1 ${
     colSpan || "md:col-span-2"
   } ${rowSpan || ""} ${padding || "p-6"} ${className || ""}`}
-  style={nsVars}
 >
   <slot name="background" />
   {

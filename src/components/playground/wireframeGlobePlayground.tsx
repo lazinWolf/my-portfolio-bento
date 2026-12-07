@@ -140,7 +140,7 @@ const WireframeGlobePlayground: Component = () => {
       <aside class="w-full max-w-md rounded-2xl border border-neutral-600/60 bg-neutral-900/90 backdrop-blur-md shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)] ring-1 ring-white/[0.04]">
         <div class="border-b border-neutral-700/60 px-5 py-4 flex items-start justify-between gap-3">
           <div>
-            <h2 class="text-lg font-semibold text-white tracking-tight">
+            <h2 class="text-lg font-semibold text-darkslate-50 tracking-tight">
               Wireframe
             </h2>
             <p class="text-neutral-500 text-xs mt-0.5">
@@ -149,7 +149,7 @@ const WireframeGlobePlayground: Component = () => {
           </div>
           <button
             type="button"
-            class="shrink-0 text-xs font-medium text-red-400 hover:text-red-300 border border-neutral-600 hover:border-neutral-500 rounded-lg px-2.5 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
+            class="shrink-0 text-xs font-medium text-primary-300 hover:text-red-300 border border-neutral-600 hover:border-neutral-500 rounded-lg px-2.5 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
             onClick={reset}
           >
             Reset
@@ -280,7 +280,7 @@ const WireframeGlobePlayground: Component = () => {
                 <label class="inline-flex items-center gap-3 cursor-pointer select-none rounded-lg border border-neutral-600/80 bg-neutral-800/50 px-3 py-2.5 w-full sm:w-auto hover:bg-neutral-800/80 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-red-500/50">
                   <input
                     type="checkbox"
-                    class="size-4 rounded border-neutral-500 bg-neutral-800 text-red-500 focus:ring-red-500/50 focus:ring-offset-0 focus:ring-offset-neutral-900"
+                    class="size-4 rounded border-neutral-500 bg-neutral-800 text-primary-500 focus:ring-red-500/50 focus:ring-offset-0 focus:ring-offset-neutral-900"
                     checked={autoRotate()}
                     onChange={(e) => setAutoRotate(e.currentTarget.checked)}
                   />

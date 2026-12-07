@@ -10,6 +10,7 @@ import {
   count,
   inArray,
   isNull,
+  guestbookConfigured,
 } from "../lib/db";
 import GuestbookCard from "../components/guestbook/GuestbookCard.astro";
 import GuestbookForm from "../components/guestbook/GuestbookForm.astro";
@@ -28,19 +29,21 @@ Astro.response.headers.set(
 );
 cacheGuestbook(Astro.cache);
 
-const [[{ total: totalEntries }], entries] = await Promise.all([
-  db
-    .select({ total: count() })
-    .from(GuestbookTable)
-    .where(isNull(GuestbookTable.parentId)),
-  db
-    .select()
-    .from(GuestbookTable)
-    .where(isNull(GuestbookTable.parentId))
-    .orderBy(desc(GuestbookTable.createdAt))
-    .limit(ENTRIES_PER_PAGE)
-    .offset((requestedPage - 1) * ENTRIES_PER_PAGE),
-]);
+const [[{ total: totalEntries }], entries] = guestbookConfigured
+  ? await Promise.all([
+      db
+        .select({ total: count() })
+        .from(GuestbookTable)
+        .where(isNull(GuestbookTable.parentId)),
+      db
+        .select()
+        .from(GuestbookTable)
+        .where(isNull(GuestbookTable.parentId))
+        .orderBy(desc(GuestbookTable.createdAt))
+        .limit(ENTRIES_PER_PAGE)
+        .offset((requestedPage - 1) * ENTRIES_PER_PAGE),
+    ])
+  : [[{ total: 0 }], [] as GuestbookEntry[]];
 
 const totalPages = Math.max(1, Math.ceil(totalEntries / ENTRIES_PER_PAGE));
 
@@ -95,19 +98,27 @@ const newEntryPlaceholder: GuestbookEntry = {
       >
       </div>
       <div class="relative z-10">
-        <h1 class="text-white text-3xl font-bold tracking-tight mb-2">
+        <h1 class="text-darkslate-50 text-3xl font-bold tracking-tight mb-2">
           Guestbook
         </h1>
-        <p class="text-white text-sm leading-relaxed">
+        <p class="text-darkslate-50 text-sm leading-relaxed">
           Drop a note, say hi, or share your thoughts. I read every message.
         </p>
       </div>
     </Card>
 
-    <GuestbookForm class="max-w-3xl mb-12" />
+    {
+      guestbookConfigured ? (
+        <GuestbookForm class="max-w-3xl mb-12" />
+      ) : (
+        <p class="max-w-3xl w-full mb-12 font-pixel text-sm text-darkslate-300 border border-dashed border-darkslate-400 p-4 m-0">
+          The guestbook is resting for now. Come back soon.
+        </p>
+      )
+    }
 
     <section class="w-full max-w-3xl">
-      <h2 id="entries-count" class="text-white text-sm font-semibold mb-4">
+      <h2 id="entries-count" class="text-darkslate-50 text-sm font-semibold mb-4">
         {totalEntries} messages
       </h2>
 

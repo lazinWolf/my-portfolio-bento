@@ -1,29 +1,34 @@
-import { AVATAR_THEMES } from "./avatar-sprite.mjs";
+/** Accent "moods". The class goes on <body>; "bone" is the default (no class). */
+export const MOODS = [
+  { id: "bone", label: "Bone", swatch: "#ecebe6" },
+  { id: "blood", label: "Blood", swatch: "#b3262e" },
+  { id: "moon", label: "Moon", swatch: "#a9bfd6" },
+  { id: "ember", label: "Ember", swatch: "#c98a3a" },
+] as const;
 
-export const STYLES = [
-  { id: "default", label: "Default" },
-  { id: "style-glass", label: "Glass" },
-  { id: "style-sharp", label: "Sharp" },
-  { id: "style-neon", label: "Neon" },
-];
+export type MoodId = (typeof MOODS)[number]["id"];
 
-const named = (ids: string[]) => ids.filter((id) => id !== "default");
+export const MOOD_KEY = "mood";
+export const MOOD_EVENT = "moodchange";
 
-const THEME_CLASSES = named(
-  AVATAR_THEMES.map((t: { theme: string }) => t.theme),
-);
-const STYLE_CLASSES = named(STYLES.map((s) => s.id));
+const MOOD_CLASSES = MOODS.map((m) => `mood-${m.id}`);
 
-export const BORDER_KEY = "cardBorder";
+export function getMood(): MoodId {
+  const stored = localStorage.getItem(MOOD_KEY);
+  return MOODS.some((m) => m.id === stored) ? (stored as MoodId) : "bone";
+}
 
-export const isCustomBorder = () =>
-  (localStorage.getItem(BORDER_KEY) ?? "custom") === "custom";
+export function setMood(id: MoodId) {
+  localStorage.setItem(MOOD_KEY, id);
+  applyAppearance();
+  document.dispatchEvent(new CustomEvent(MOOD_EVENT, { detail: { mood: id } }));
+}
 
 export function applyAppearance(body: HTMLElement = document.body) {
-  const theme = localStorage.getItem("theme");
-  const style = localStorage.getItem("portfolioStyle");
-  body.classList.remove(...THEME_CLASSES, ...STYLE_CLASSES);
-  if (theme && theme !== "default") body.classList.add(theme);
-  if (!isCustomBorder() && style && style !== "default")
-    body.classList.add(style);
+  let mood: MoodId = "bone";
+  try {
+    mood = getMood();
+  } catch {}
+  body.classList.remove(...MOOD_CLASSES);
+  if (mood !== "bone") body.classList.add(`mood-${mood}`);
 }

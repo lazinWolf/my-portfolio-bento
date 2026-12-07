@@ -14,12 +14,12 @@ const { class: className } = Astro.props;
 <Card height="h-auto" class={className}>
   <details class="group guestbook-disclosure">
     <summary
-      class="flex items-center justify-between text-white cursor-pointer list-none"
+      class="flex items-center justify-between text-darkslate-50 cursor-pointer list-none"
     >
       <span class="text-xl font-bold">Leave a message</span>
       <Icon
         name="pixel-plus"
-        class="w-4 h-4 text-darkslate-300 group-hover:text-white transition-[color,transform] duration-200 group-open:rotate-45"
+        class="w-4 h-4 text-darkslate-300 group-hover:text-darkslate-50 transition-[color,transform] duration-200 group-open:rotate-45"
       />
     </summary>
 
@@ -72,7 +72,7 @@ const { class: className } = Astro.props;
         />
       </div>
 
-      <p data-form-error class="text-red-400 text-xs hidden"></p>
+      <p data-form-error class="text-primary-300 text-xs hidden"></p>
 
       <div class="self-end">
         <Button type="submit" size="sm">Send</Button>

@@ -46,7 +46,7 @@ const isAdmin = isGuestbookAdmin(Astro.cookies);
         class="w-6 h-[26px] mx-auto mb-4 text-primary-400"
         aria-hidden="true"
       />
-      <h1 class="text-white text-3xl font-bold tracking-tight mb-3">
+      <h1 class="text-darkslate-50 text-3xl font-bold tracking-tight mb-3">
         {isAdmin ? "You're logged in" : "Owner login"}
       </h1>
       <p class="text-darkslate-300 text-sm leading-relaxed">
@@ -69,7 +69,7 @@ const isAdmin = isGuestbookAdmin(Astro.cookies);
             <input type="hidden" name="intent" value="logout" />
             <button
               type="submit"
-              class="px-3 py-1.5 rounded-md text-darkslate-300 hover:text-white hover:bg-darkslate-400/30 transition-colors text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
+              class="px-3 py-1.5 rounded-md text-darkslate-300 hover:text-darkslate-50 hover:bg-darkslate-400/30 transition-colors text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
             >
               Log out
             </button>
@@ -92,7 +92,7 @@ const isAdmin = isGuestbookAdmin(Astro.cookies);
               />
             </label>
             {hasError && (
-              <p id="login-error" role="alert" class="text-red-400 text-xs">
+              <p id="login-error" role="alert" class="text-primary-300 text-xs">
                 That secret didn't match. Check it and try again.
               </p>
             )}

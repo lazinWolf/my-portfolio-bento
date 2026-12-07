@@ -40,7 +40,7 @@ const turbulenceHeader = () => {
       <div class="flex justify-center items-center p-4 bg-darkslate-800 border-px border-darkslate-500 rounded-full">
         <div
           id="container"
-          class="flex gap-4 text-white relative h-8"
+          class="flex gap-4 text-darkslate-50 relative h-8"
           style={{
             "--width": "74px",
             "--height": "32px",

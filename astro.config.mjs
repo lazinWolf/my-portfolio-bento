@@ -19,21 +19,14 @@ const siteNoTrailingSlash = site.endsWith("/") ? site.slice(0, -1) : site;
 export default defineConfig({
   fonts: [
     {
-      provider: fontProviders.local(),
-      name: "CabinetGrotesk",
-      cssVariable: "--font-cabinet-grotesk",
+      provider: fontProviders.fontsource(),
+      name: "Departure Mono",
+      cssVariable: "--font-pixel",
+      weights: [400],
+      styles: ["normal"],
+      subsets: ["latin"],
       display: "swap",
-      fallbacks: ["system-ui", "sans-serif"],
-      optimizedFallbacks: true,
-      options: {
-        variants: [
-          {
-            weight: "100 1000",
-            style: "normal",
-            src: ["./src/assets/fonts/CabinetGrotesk-Variable.woff2"],
-          },
-        ],
-      },
+      fallbacks: ["ui-monospace", "monospace"],
     },
     {
       provider: fontProviders.local(),

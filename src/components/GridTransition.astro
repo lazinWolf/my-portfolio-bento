@@ -12,12 +12,13 @@
     pointer-events: none;
     display: grid;
     overflow: hidden;
-    background: #111111;
+    background: #000;
   }
 </style>
 
 <script>
   import { applyAppearance } from "../lib/appearance";
+  import { prefersReducedMotion } from "../lib/motion-gate";
 
   const TARGET_CELL_SIZE = 30;
   const COVER_DURATION = 0.2;
@@ -50,10 +51,7 @@
 
   function applyTheme() {
     applyAppearance();
-    const color = getComputedStyle(document.body)
-      .getPropertyValue("--primary-500")
-      .trim();
-    overlay.style.setProperty("--grid-cell", color);
+    overlay.style.setProperty("--grid-cell", "#000");
     overlay.style.background = "transparent";
   }
 
@@ -96,6 +94,10 @@
     spread: number,
   ): Promise<boolean> {
     cancelRunning();
+    if (prefersReducedMotion()) {
+      setCellOpacity(to);
+      return Promise.resolve(true);
+    }
 
     const delayFor = cellDelay(spread);
     const durationMs = duration * 1000;
