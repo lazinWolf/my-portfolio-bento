@@ -47,11 +47,11 @@ const now = new Date();
   height="h-full"
 >
   <div
-    class="location-card flex h-full min-h-[280px] flex-col gap-3"
+    class="location-card flex h-full min-h-[260px] flex-col gap-2"
     data-timezone={timezone}
     data-country-code={countryCode}
   >
-    <div class="h-[170px] w-full flex-1 min-h-[150px]">
+    <div class="w-full flex-1 min-h-[110px]">
       <Globe
         client:visible
         focus={{ lat, lon }}
@@ -69,7 +69,7 @@ const now = new Date();
         <time class="location-time" datetime={now.toISOString()}
           >{formatTime(now)}</time
         >
-        <span class="text-darkslate-300 location-tz">{tzAbbr(now)}</span>
+        <span class="text-darkslate-300 location-tz ml-1">{tzAbbr(now)}</span>
       </p>
       <p
         class="location-visitor min-h-[1.25em] text-xs text-darkslate-300"
