@@ -51,7 +51,7 @@ export const prerender = true;
 
       <div
         data-grid
-        class="grid select-none border border-darkslate-400 bg-darkslate-700 p-1 touch-none"
+        class="grid w-fit select-none border border-darkslate-400 bg-darkslate-700 p-1 touch-none"
         style="grid-template-columns: repeat(12, 24px);"
       >
       </div>
@@ -162,6 +162,17 @@ export const prerender = true;
       return "transparent";
     };
 
+    const applyCellVisual = (btn: HTMLElement, val: Cell) => {
+      btn.style.backgroundColor = colorFor(val);
+      const style = getComputedStyle(document.body);
+      const ink = style.getPropertyValue("--darkslate-50").trim();
+      const accent = style.getPropertyValue("--primary-500").trim();
+      btn.style.boxShadow =
+        val === "+" && ink && accent && ink.toLowerCase() === accent.toLowerCase()
+          ? "inset 0 0 0 3px rgba(7, 7, 7, 0.45)"
+          : "";
+    };
+
     const renderGrid = () => {
       gridEl.innerHTML = "";
       const f = frames[activeFrame];
@@ -172,7 +183,7 @@ export const prerender = true;
           cell.dataset.r = String(r);
           cell.dataset.c = String(c);
           cell.className = "h-6 w-6 border border-darkslate-400/30 p-0 cursor-crosshair";
-          cell.style.backgroundColor = colorFor(f[r][c]);
+          applyCellVisual(cell, f[r][c]);
           cell.setAttribute("aria-label", `row ${r + 1} col ${c + 1}`);
           gridEl.appendChild(cell);
         }
@@ -184,7 +195,7 @@ export const prerender = true;
     const paintCell = (r: number, c: number, val: Cell) => {
       frames[activeFrame][r][c] = val;
       const btn = gridEl.children[r * SIZE + c] as HTMLElement | undefined;
-      if (btn) btn.style.backgroundColor = colorFor(val);
+      if (btn) applyCellVisual(btn, val);
       updateExport();
       drawPreview();
     };

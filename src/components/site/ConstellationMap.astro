@@ -40,8 +40,9 @@ const POSITIONS: Record<string, StarPos> = {
   playground: { id: "playground", x: 710, y: 220 },
   guestbook: { id: "guestbook", x: 745, y: 365 },
   // Constellation 3: the site (bottom)
-  colophon: { id: "colophon", x: 330, y: 425 },
-  map: { id: "map", x: 580, y: 425 },
+  colophon: { id: "colophon", x: 310, y: 425 },
+  changelog: { id: "changelog", x: 450, y: 440 },
+  map: { id: "map", x: 590, y: 425 },
 };
 
 const EDGES: [string, string][] = [
@@ -58,7 +59,8 @@ const EDGES: [string, string][] = [
   ["log", "playground"],
   ["log", "guestbook"],
   ["uses", "colophon"],
-  ["colophon", "map"],
+  ["colophon", "changelog"],
+  ["changelog", "map"],
   ["log", "map"],
 ];
 
@@ -93,7 +95,7 @@ const stars = [
 const starById = Object.fromEntries(stars.map((s) => [s.id, s]));
 ---
 
-<div class="constellation-wrap flex flex-col gap-4">
+<div class="constellation-wrap flex flex-col gap-4 pb-14">
   <div class="relative overflow-hidden border border-darkslate-400 bg-darkslate-600/60">
     <svg
       viewBox="0 0 900 480"

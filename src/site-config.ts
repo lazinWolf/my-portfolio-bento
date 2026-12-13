@@ -14,9 +14,8 @@ export interface HubLink {
 
 export const SITE = {
   site: {
-    // TODO: your real domain. SITE_URL in .env overrides Astro's `site`.
-    url: "https://example.com/",
-    domain: "example.com",
+    url: "https://dividh.netlify.app/",
+    domain: "dividh.netlify.app",
   },
   author: {
     firstName: "Dividh",

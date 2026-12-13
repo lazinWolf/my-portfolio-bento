@@ -944,6 +944,61 @@ function renderGlobe(
 
   const teardown: Array<() => void> = [() => canvas.remove()];
 
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+  let dragLon = 0;
+  let dragLat = 0;
+
+  canvas.style.cursor = "grab";
+  canvas.style.touchAction = "none";
+
+  const onPointerDown = (e: PointerEvent) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.style.cursor = "grabbing";
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {}
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    dragLon = ((dragLon - dx * 0.45 + 540) % 360) - 180;
+    dragLat = clamp(dragLat + dy * 0.45, -60, 60);
+    const target = targetView(getInput());
+    state.view = {
+      lon: ((target.lon + dragLon + 540) % 360) - 180,
+      lat: clamp(target.lat + dragLat, -75, 75),
+    };
+    draw();
+  };
+
+  const onPointerUp = (e: PointerEvent) => {
+    if (!dragging) return;
+    dragging = false;
+    canvas.style.cursor = "grab";
+    try {
+      canvas.releasePointerCapture(e.pointerId);
+    } catch {}
+  };
+
+  canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerUp);
+  teardown.push(() => {
+    canvas.removeEventListener("pointerdown", onPointerDown);
+    canvas.removeEventListener("pointermove", onPointerMove);
+    canvas.removeEventListener("pointerup", onPointerUp);
+    canvas.removeEventListener("pointercancel", onPointerUp);
+  });
+
   if (!reducedMotion) {
     teardown.push(
       playReveal((step) => {
@@ -958,17 +1013,24 @@ function renderGlobe(
     runWhileVisible(
       container,
       (now) => {
+        if (dragging) return;
+        dragLon *= 0.92;
+        dragLat *= 0.92;
+        if (Math.abs(dragLon) < 0.05) dragLon = 0;
+        if (Math.abs(dragLat) < 0.05) dragLat = 0;
         const input = getInput();
         const target = targetView(input);
         const drift =
-          options.isStatic || input.arcFrom
+          options.isStatic || input.arcFrom || dragLon !== 0 || dragLat !== 0
             ? 0
             : DRIFT_DEG * Math.sin((now / DRIFT_PERIOD_MS) * 2 * Math.PI);
         state.view = {
           lon:
             state.view.lon +
-            wrapDelta(target.lon + drift, state.view.lon) * VIEW_EASE,
-          lat: state.view.lat + (target.lat - state.view.lat) * VIEW_EASE,
+            wrapDelta(target.lon + drift + dragLon, state.view.lon) * VIEW_EASE,
+          lat:
+            state.view.lat +
+            (clamp(target.lat + dragLat, -75, 75) - state.view.lat) * VIEW_EASE,
         };
         draw(now);
       },
