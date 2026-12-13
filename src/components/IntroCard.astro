@@ -23,29 +23,29 @@ const photo =
   Object.values(photos)[0];
 
 const PRIMARY =
-  "inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-darkslate-700 font-pixel text-sm border border-primary-500 hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 transition-colors";
+  "inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-primary-500 text-darkslate-700 font-pixel text-sm border border-primary-500 hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 transition-colors";
 const SECONDARY =
-  "inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-darkslate-400 text-darkslate-50 font-pixel text-sm hover:border-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 transition-colors";
+  "inline-flex items-center gap-2 px-4 py-1.5 rounded-lg border border-darkslate-400 text-darkslate-50 font-pixel text-sm hover:border-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 transition-colors";
 ---
 
-<Card colSpan={colSpan} rowSpan={rowSpan} class={`pad-lg ${className ?? ""}`}>
-  <div class="relative flex w-full h-full items-stretch gap-6">
-    <div class="flex flex-1 min-w-0 flex-col justify-between gap-5">
-      <div class="flex flex-col gap-3">
+<Card colSpan={colSpan} rowSpan={rowSpan} padding="p-4 lg:p-5" class={`pad-lg ${className ?? ""}`}>
+  <div class="relative flex w-full h-full items-stretch gap-5">
+    <div class="flex flex-1 min-w-0 flex-col justify-between gap-2">
+      <div class="flex flex-col gap-1.5">
         <p class="m-0 text-3xs uppercase tracking-widest text-darkslate-300 font-pixel">
-          hello, world
+          b.tech cse ’27 · bml munjal university
         </p>
-        <h1 class="m-0 font-pixel text-3xl md:text-4xl lg:text-5xl leading-tight text-darkslate-50">
+        <h1 class="m-0 font-pixel text-3xl md:text-4xl leading-none text-darkslate-50">
           {SITE.author.fullName}
         </h1>
         <p class="m-0 font-pixel text-sm md:text-base text-primary-500">
           {SITE.author.jobTitle}
         </p>
-        <p class="m-0 text-sm md:text-base font-light text-darkslate-100 max-w-[38ch]">
+        <p class="m-0 text-sm font-light text-darkslate-100 max-w-[38ch] leading-snug">
           {SITE.author.tagline}
         </p>
       </div>
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-2">
         <div class="flex flex-wrap gap-3">
           <a
             href={SITE.links.resume}

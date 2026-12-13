@@ -14,8 +14,13 @@ const entries = (await getCollection("now")).sort(
 const latest = entries[0];
 
 const LAST_UPDATED = latest ? isoDate(latest.data.date) : "2026-12-07";
-const statusText = latest?.body?.split("\n").find((l) => l.trim() && !l.startsWith("#"))?.trim() ??
+const rawStatus =
+  latest?.body?.split("\n").find((l) => l.trim() && !l.startsWith("#"))?.trim() ??
   "Open to work: looking for internships with PPO, or full-time roles.";
+const statusText = rawStatus
+  .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+  .replace(/[`*_~]/g, "")
+  .replace(/^[-*>]\s+/, "");
 ---
 
 <section

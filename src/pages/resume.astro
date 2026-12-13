@@ -1,31 +1,46 @@
 ---
 import { getCollection } from "astro:content";
+import fs from "node:fs";
+import path from "node:path";
 import SectionLayout from "../layouts/SectionLayout.astro";
 import Stamp from "../components/site/Stamp.astro";
 import { period } from "../lib/dates";
+import {
+  CERTIFICATIONS,
+  EDUCATION,
+  SKILL_GROUPS,
+  buildProofIndex,
+  resolveProof,
+} from "../lib/resume-profile";
 import { SITE } from "../site-config";
 
 export const prerender = true;
 
-const work = (await getCollection("work"))
+const allWork = (await getCollection("work"))
   .filter((e) => !e.data.draft)
   .sort(
     (a, b) =>
       Number(b.data.featured) - Number(a.data.featured) ||
       (a.data.order ?? Infinity) - (b.data.order ?? Infinity) ||
       b.data.start.valueOf() - a.data.start.valueOf(),
-  )
-  .slice(0, 5);
+  );
+
+const internships = allWork.filter((w) => w.data.kind === "internship");
+const projects = allWork.filter((w) => w.data.kind !== "internship").slice(0, 5);
+const proofIndex = buildProofIndex(allWork);
 
 const timeline = (await getCollection("timeline")).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+const extraMilestones = timeline.filter(
+  (t) => t.data.kind !== "education" && t.data.kind !== "internship",
 );
 
 const nowEntry = (await getCollection("now")).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
 )[0];
 
-const stackSet = [...new Set(work.flatMap((w) => w.data.stack))];
+const hasStaticPdf = fs.existsSync(path.resolve("public/resume.pdf"));
 ---
 
 <SectionLayout
@@ -36,21 +51,46 @@ const stackSet = [...new Set(work.flatMap((w) => w.data.stack))];
   updated={nowEntry?.data.date}
 >
   <div slot="lead" data-no-print class="flex flex-wrap items-center gap-3 pt-1">
-    <button type="button" data-print-cv class="btn-chrome px-3 py-1.5 font-pixel text-xs cursor-pointer">
+    <button
+      type="button"
+      data-print-cv
+      class="btn-chrome px-3 py-1.5 font-pixel text-xs cursor-pointer"
+    >
       print / save pdf
     </button>
-    <a href={SITE.links.resume} class="font-pixel text-xs text-darkslate-300 hover:text-primary-500">
-      static pdf ({SITE.links.resume}) →
-    </a>
+    <button
+      type="button"
+      data-copy-cv
+      class="border border-darkslate-400 bg-transparent px-3 py-1.5 font-pixel text-xs text-darkslate-200 hover:border-primary-500 hover:text-darkslate-50 cursor-pointer"
+    >
+      copy plain text
+    </button>
+    {
+      hasStaticPdf && (
+        <a
+          href="/resume.pdf"
+          class="font-pixel text-xs text-darkslate-300 hover:text-primary-500"
+        >
+          static pdf →
+        </a>
+      )
+    }
   </div>
 
   <article class="print-sheet flex flex-col gap-8">
-    <section class="flex flex-wrap gap-x-6 gap-y-1 border-y border-darkslate-400/70 py-3 font-pixel text-xs text-darkslate-200">
+    <section
+      class="flex flex-wrap gap-x-6 gap-y-1 border-y border-darkslate-400/70 py-3 font-pixel text-xs text-darkslate-200"
+    >
       <a href={`mailto:${SITE.links.email}`} class="hover:text-primary-500">{SITE.links.email}</a>
       <a href={SITE.links.github} target="_blank" rel="me noopener" class="hover:text-primary-500">
         github/lazinWolf
       </a>
-      <a href={SITE.links.linkedin} target="_blank" rel="me noopener" class="hover:text-primary-500">
+      <a
+        href={SITE.links.linkedin}
+        target="_blank"
+        rel="me noopener"
+        class="hover:text-primary-500"
+      >
         linkedin/dividh-vijay
       </a>
     </section>
@@ -60,23 +100,88 @@ const stackSet = [...new Set(work.flatMap((w) => w.data.stack))];
       <p class="m-0 text-sm text-darkslate-100">{SITE.author.tagline}</p>
     </section>
 
+    <section class="flex flex-col gap-3">
+      <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">education</h2>
+      <div class="flex flex-wrap items-baseline justify-between gap-2 border-l-2 border-darkslate-400 pl-3.5">
+        <div>
+          <p class="m-0 font-pixel text-sm text-darkslate-50">{EDUCATION.degree}</p>
+          <p class="m-0 mt-0.5 text-xs text-darkslate-200">
+            {EDUCATION.institution} · CGPA {EDUCATION.cgpa}
+          </p>
+        </div>
+        <span class="font-pixel text-2xs text-darkslate-300">{EDUCATION.period}</span>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
+        technical skills
+      </h2>
+      <dl class="m-0 grid gap-2 border border-darkslate-400/70 p-3 text-xs sm:grid-cols-2">
+        {
+          SKILL_GROUPS.map((grp) => (
+            <div class="flex flex-col gap-0.5">
+              <dt class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">
+                {grp.group}
+              </dt>
+              <dd class="m-0 flex flex-wrap gap-x-1.5 gap-y-0.5 text-darkslate-100">
+                {grp.items.map((item, idx) => {
+                  const proof = resolveProof(item, proofIndex);
+                  return (
+                    <>
+                      {idx > 0 && (
+                        <span class="text-darkslate-400" aria-hidden="true">
+                          ·
+                        </span>
+                      )}
+                      {proof ? (
+                        <a
+                          href={proof.href}
+                          title={`Used in ${proof.title}`}
+                          class="text-darkslate-50 underline decoration-primary-500/60 underline-offset-2 hover:text-primary-500"
+                        >
+                          {item}
+                        </a>
+                      ) : (
+                        <span>{item}</span>
+                      )}
+                    </>
+                  );
+                })}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
     {
-      timeline.length > 0 && (
-        <section class="flex flex-col gap-3">
+      internships.length > 0 && (
+        <section class="flex flex-col gap-4">
           <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
-            education &amp; milestones
+            internship &amp; training
           </h2>
-          <ul class="m-0 list-none divide-y divide-darkslate-400/50 p-0">
-            {timeline.map((t) => (
-              <li class="py-2.5 flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <span class="font-pixel text-sm text-darkslate-50">{t.data.title}</span>
-                  {t.data.org && <span class="text-xs text-darkslate-200"> · {t.data.org}</span>}
-                  {t.data.note && <p class="m-0 mt-0.5 text-xs text-darkslate-300">{t.data.note}</p>}
+          <ul class="m-0 list-none flex flex-col gap-4 p-0">
+            {internships.map((w) => (
+              <li class="border-l-2 border-darkslate-400 pl-3.5 flex flex-col gap-1">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <a
+                      href={`/work/${w.id}`}
+                      class="font-pixel text-base text-darkslate-50 hover:text-primary-500"
+                    >
+                      {w.data.org ?? w.data.title}
+                    </a>
+                    {w.data.role && <span class="text-xs text-primary-500">({w.data.role})</span>}
+                  </div>
+                  <span class="font-pixel text-2xs text-darkslate-300">
+                    {period(w.data.start, w.data.end, w.data.status === "wip")}
+                  </span>
                 </div>
-                <span class="font-pixel text-2xs text-darkslate-300">
-                  {period(t.data.date, t.data.end)}
-                </span>
+                <p class="m-0 text-xs text-darkslate-200">{w.data.summary}</p>
+                {w.data.outcome && (
+                  <p class="m-0 text-xs text-darkslate-100">{w.data.outcome}</p>
+                )}
               </li>
             ))}
           </ul>
@@ -87,24 +192,31 @@ const stackSet = [...new Set(work.flatMap((w) => w.data.stack))];
     <section class="flex flex-col gap-4">
       <div class="flex items-baseline justify-between">
         <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
-          selected work &amp; proof
+          selected projects &amp; proof
         </h2>
-        <a data-no-print href="/work" class="font-pixel text-2xs text-darkslate-300 hover:text-primary-500">
+        <a
+          data-no-print
+          href="/work"
+          class="font-pixel text-2xs text-darkslate-300 hover:text-primary-500"
+        >
           full case files →
         </a>
       </div>
       {
-        work.length === 0 ? (
+        projects.length === 0 ? (
           <p class="m-0 text-xs text-darkslate-300">
             Add case files in <code>src/data/work/</code> to populate this CV automatically.
           </p>
         ) : (
           <ul class="m-0 list-none flex flex-col gap-4 p-0">
-            {work.map((w) => (
+            {projects.map((w) => (
               <li class="border-l-2 border-darkslate-400 pl-3.5 flex flex-col gap-1">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                   <div class="flex items-center gap-2">
-                    <a href={`/work/${w.id}`} class="font-pixel text-base text-darkslate-50 hover:text-primary-500">
+                    <a
+                      href={`/work/${w.id}`}
+                      class="font-pixel text-base text-darkslate-50 hover:text-primary-500"
+                    >
                       {w.data.title}
                     </a>
                     <Stamp label={w.data.kind} tone="dim" tilt={0} />
@@ -129,13 +241,41 @@ const stackSet = [...new Set(work.flatMap((w) => w.data.stack))];
       }
     </section>
 
+    <section class="flex flex-col gap-3">
+      <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
+        certifications
+      </h2>
+      <ul class="m-0 list-none divide-y divide-darkslate-400/50 border-y border-darkslate-400/50 p-0">
+        {
+          CERTIFICATIONS.map((c) => (
+            <li class="py-2 flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <span class="font-pixel text-darkslate-50">{c.title}</span>
+              <span class="text-darkslate-300">{c.issuer}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
     {
-      stackSet.length > 0 && (
-        <section class="flex flex-col gap-2">
+      extraMilestones.length > 0 && (
+        <section class="flex flex-col gap-3">
           <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
-            verified stack (from case files)
+            other milestones
           </h2>
-          <p class="m-0 font-pixel text-xs text-darkslate-100">{stackSet.join(" · ")}</p>
+          <ul class="m-0 list-none divide-y divide-darkslate-400/50 p-0">
+            {extraMilestones.map((t) => (
+              <li class="py-2 flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span class="font-pixel text-sm text-darkslate-50">{t.data.title}</span>
+                  {t.data.org && <span class="text-xs text-darkslate-200"> · {t.data.org}</span>}
+                </div>
+                <span class="font-pixel text-2xs text-darkslate-300">
+                  {period(t.data.date, t.data.end)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )
     }
@@ -147,5 +287,19 @@ const stackSet = [...new Set(work.flatMap((w) => w.data.stack))];
     document.querySelector("[data-print-cv]")?.addEventListener("click", () => {
       window.print();
     });
+
+    const copyBtn = document.querySelector<HTMLButtonElement>("[data-copy-cv]");
+    const sheet = document.querySelector<HTMLElement>(".print-sheet");
+    if (copyBtn && sheet) {
+      copyBtn.addEventListener("click", async () => {
+        const text = sheet.innerText.replace(/\n{3,}/g, "\n\n").trim();
+        await navigator.clipboard?.writeText(text);
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = "copied!";
+        setTimeout(() => {
+          copyBtn.textContent = prev;
+        }, 1200);
+      });
+    }
   });
 </script>

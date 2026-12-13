@@ -5,12 +5,20 @@ import EmptyState from "../components/site/EmptyState.astro";
 import MarginNote from "../components/site/MarginNote.astro";
 import Stamp from "../components/site/Stamp.astro";
 import { period } from "../lib/dates";
+import {
+  CERTIFICATIONS,
+  SKILL_GROUPS,
+  buildProofIndex,
+  resolveProof,
+} from "../lib/resume-profile";
 import { SITE } from "../site-config";
 
 export const prerender = true;
 
 const aboutPage = await getEntry("pages", "about");
 const rendered = aboutPage ? await render(aboutPage) : null;
+const works = (await getCollection("work")).filter((w) => !w.data.draft);
+const proofIndex = buildProofIndex(works);
 const timeline = (await getCollection("timeline")).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
 );
@@ -41,6 +49,57 @@ const timeline = (await getCollection("timeline")).sort(
         </EmptyState>
       )
     }
+
+    <section aria-labelledby="about-skills" class="flex flex-col gap-4">
+      <div class="flex items-baseline justify-between border-b border-darkslate-400/70 pb-2">
+        <h2 id="about-skills" class="m-0 font-pixel text-xl">skills &amp; certifications</h2>
+        <a href="/resume" class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300 hover:text-primary-500">
+          printable cv →
+        </a>
+      </div>
+      <dl class="m-0 grid gap-3 sm:grid-cols-2 text-xs">
+        {
+          SKILL_GROUPS.map((grp) => (
+            <div class="border border-darkslate-400/70 p-3 flex flex-col gap-1">
+              <dt class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">
+                {grp.group}
+              </dt>
+              <dd class="m-0 flex flex-wrap gap-x-1.5 gap-y-1 text-darkslate-200 leading-relaxed">
+                {grp.items.map((item, idx) => {
+                  const proof = resolveProof(item, proofIndex);
+                  return (
+                    <>
+                      {idx > 0 && <span class="text-darkslate-400" aria-hidden="true">·</span>}
+                      {proof ? (
+                        <a
+                          href={proof.href}
+                          title={`Proven in ${proof.title}`}
+                          class="text-darkslate-50 underline decoration-primary-500/70 underline-offset-4 hover:text-primary-500"
+                        >
+                          {item}
+                        </a>
+                      ) : (
+                        <span>{item}</span>
+                      )}
+                    </>
+                  );
+                })}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+      <ul class="m-0 list-none flex flex-wrap gap-3 p-0 text-xs text-darkslate-200">
+        {
+          CERTIFICATIONS.map((c) => (
+            <li class="border border-darkslate-400/70 px-3 py-1.5">
+              <span class="font-pixel text-darkslate-50">{c.title}</span>
+              <span class="text-darkslate-300"> · {c.issuer}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
 
     <section aria-labelledby="about-timeline" class="flex flex-col gap-5">
       <div class="flex items-baseline justify-between border-b border-darkslate-400/70 pb-2">

@@ -1,11 +1,17 @@
-# Timeline for /about and the résumé. Newest first is not required; pages sort by date.
-# Every entry needs a unique id. kind: education | internship | hackathon | award | club | talk | cert | milestone
-#
-# - id: btech
-#   date: 2023-08-01
-#   end: 2027-06-01
-#   kind: education
-#   title: BTech, Computer Science and Engineering
-#   org: <your college>
-#   note: <optional one line>
-[]
+# Timeline for /about and /resume. Newest first is not required; pages sort by date.
+- id: bmu-btech
+  date: 2023-08-01
+  end: 2027-06-01
+  kind: education
+  title: B.Tech, Computer Science and Engineering
+  org: BML Munjal University
+  note: CGPA 7.68 / 10.0 · Focus on Operating Systems, Computer Networks, DBMS, and Cloud Infrastructure.
+
+- id: vizexec-internship
+  date: 2025-06-01
+  end: 2025-07-31
+  kind: internship
+  title: Software Development Intern
+  org: Vizexec Transformations Pvt. Ltd.
+  note: Built multi-tenant Facility Management REST APIs with Node.js, Express.js, Prisma ORM, PostgreSQL, JWT auth, RBAC, and bcrypt.
+  href: /work/vizexec-facility-backend

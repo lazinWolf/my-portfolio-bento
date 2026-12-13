@@ -1,5 +1,10 @@
 ---
 import { getCollection } from "astro:content";
+import {
+  SKILL_GROUPS,
+  buildProofIndex,
+  resolveProof,
+} from "../lib/resume-profile";
 
 interface Props {
   class?: string;
@@ -7,22 +12,9 @@ interface Props {
 const { class: className } = Astro.props;
 
 const works = (await getCollection("work")).filter((w) => !w.data.draft);
-const proofByTech = new Map<string, { href: string; title: string }>();
-for (const w of works) {
-  for (const t of w.data.stack) {
-    const key = t.toLowerCase();
-    if (!proofByTech.has(key)) {
-      proofByTech.set(key, { href: `/work/${w.id}`, title: w.data.title });
-    }
-  }
-}
+const proofIndex = buildProofIndex(works);
 
-const stack = [
-  { group: "Languages", items: ["Python", "Go", "TypeScript", "SQL"] },
-  { group: "Backend", items: ["REST / gRPC", "Node.js", "FastAPI"] },
-  { group: "Data & infra", items: ["PostgreSQL", "Redis", "Docker", "Linux"] },
-  { group: "AI", items: ["PyTorch", "LLM tooling", "RAG"] },
-];
+const compactGroups = SKILL_GROUPS.filter((g) => g.group !== "Core CS").slice(0, 4);
 ---
 
 <section
@@ -42,17 +34,21 @@ const stack = [
 
   <div class="flex flex-col gap-2.5">
     {
-      stack.map(({ group, items }) => (
+      compactGroups.map(({ shortGroup, items }) => (
         <div class="flex flex-col gap-1">
           <span class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">
-            {group}
+            {shortGroup}
           </span>
           <p class="m-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs leading-relaxed">
-            {items.map((label, i) => {
-              const proof = proofByTech.get(label.toLowerCase());
+            {items.slice(0, 5).map((label, i) => {
+              const proof = resolveProof(label, proofIndex);
               return (
                 <>
-                  {i > 0 && <span class="text-darkslate-400" aria-hidden="true">·</span>}
+                  {i > 0 && (
+                    <span class="text-darkslate-400" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
                   {proof ? (
                     <a
                       href={proof.href}

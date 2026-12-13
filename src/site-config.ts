@@ -23,11 +23,10 @@ export const SITE = {
     lastName: "Vijay",
     fullName: "Dividh Vijay",
     shortName: "Dividh",
-    jobTitle: "Backend, Systems and AI Engineer",
+    jobTitle: "Backend, Systems & AI Infrastructure Engineer",
     twitterHandle: "Dividh2",
-    // TODO: one or two sentences, shown under your name on the home page.
     tagline:
-      "I build backends, distributed systems and AI tooling. Quiet code, loud results.",
+      "Building autonomous SRE triage agents, Linux intrusion detectors, and idempotent data pipelines.",
   },
   location: {
     countryName: "India",
@@ -42,8 +41,7 @@ export const SITE = {
     linkedin: "https://www.linkedin.com/in/dividh-vijay/",
     medium: "https://dividh.medium.com/",
     email: "dividhvijay@gmail.com",
-    // TODO: drop a PDF at public/resume.pdf, or point this somewhere else.
-    resume: "/resume.pdf",
+    resume: "/resume",
   },
   /*
    * The links hub (home tile + /links). Order is display order within a group.
@@ -57,10 +55,9 @@ export const SITE = {
     { label: "Email", href: "mailto:dividhvijay@gmail.com", note: "say hi", group: "hire" },
     { label: "Medium", href: "https://dividh.medium.com/", note: "writing", group: "writing" },
     { label: "X / Twitter", href: "https://x.com/Dividh2", note: "noise", group: "elsewhere" },
-    // TODO: add Codeforces / LeetCode (group "code") and any non-CS profiles (group "beyond").
   ] as HubLink[],
   works: {
-    detailPages: false,
+    detailPages: true,
     descriptions: true,
   },
 };

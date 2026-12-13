@@ -52,6 +52,21 @@ const work = defineCollection({
       featured: z.boolean().default(false),
       order: z.number().optional(),
       draft: z.boolean().default(false),
+      topology: z
+        .object({
+          label: z.string().optional(),
+          nodes: z.array(
+            z.object({
+              id: z.string(),
+              title: z.string(),
+              layer: z.string(),
+              detail: z.string(),
+              invariant: z.string().optional(),
+              failureMode: z.string().optional(),
+            }),
+          ),
+        })
+        .optional(),
     }),
 });
 
@@ -131,7 +146,7 @@ const timeline = defineCollection({
     title: z.string(),
     org: z.string().optional(),
     note: z.string().optional(),
-    href: z.url().optional(),
+    href: z.string().optional(),
   }),
 });
 

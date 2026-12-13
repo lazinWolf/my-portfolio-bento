@@ -4,6 +4,7 @@ import { Image } from "astro:assets";
 import SectionLayout from "../../layouts/SectionLayout.astro";
 import Stamp from "../../components/site/Stamp.astro";
 import MarginNote from "../../components/site/MarginNote.astro";
+import ArchitectureTrace from "../../components/site/ArchitectureTrace.astro";
 import { period } from "../../lib/dates";
 import { SITE } from "../../site-config";
 
@@ -78,6 +79,12 @@ const statusTone = d.status === "shipped" ? "ink" : d.status === "wip" ? "accent
         <figure class="m-0 border border-darkslate-400 bg-darkslate-600 p-2">
           <Image src={d.cover} alt={d.title} class="block h-auto w-full object-cover" />
         </figure>
+      )
+    }
+
+    {
+      d.topology && d.topology.nodes.length > 0 && (
+        <ArchitectureTrace label={d.topology.label} nodes={d.topology.nodes} />
       )
     }
 

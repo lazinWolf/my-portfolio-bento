@@ -13,7 +13,7 @@ const rows = [
   {
     label: "Résumé",
     href: SITE.links.resume,
-    note: "pdf",
+    note: "cv / print",
     strong: true,
     external: false,
   },
@@ -27,14 +27,14 @@ const rows = [
 ];
 
 const ROW =
-  "flex items-center justify-between gap-2 px-2 py-1.5 -mx-2 rounded border border-transparent hover:border-primary-500 hover:bg-darkslate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 transition-colors group/row";
+  "flex items-center justify-between gap-2 px-2 py-0.5 -mx-2 rounded border border-transparent hover:border-primary-500 hover:bg-darkslate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 transition-colors group/row";
 ---
 
 <Card
   colSpan={colSpan}
   rowSpan={rowSpan}
   class={className}
-  padding="p-5"
+  padding="p-4"
 >
   <div class="flex items-baseline justify-between gap-2">
     <h2 class="m-0 font-pixel text-xl">
@@ -44,7 +44,7 @@ const ROW =
       all →
     </a>
   </div>
-  <ul class="list-none m-0 mt-3 p-0 flex flex-col gap-1">
+  <ul class="list-none m-0 mt-1.5 p-0 flex flex-col gap-0">
     {
       rows.map((r) => (
         <li>

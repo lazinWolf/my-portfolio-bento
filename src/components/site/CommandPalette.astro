@@ -11,6 +11,7 @@ import { MOODS } from "../../lib/appearance";
 interface CmdItem {
   label: string;
   meta: string;
+  keywords?: string;
   kind: "room" | "work" | "log" | "shelf" | "action";
   href?: string;
   action?: string;
@@ -23,6 +24,7 @@ const work = (await getCollection("work"))
   .map((e) => ({
     label: e.data.title,
     meta: `${e.data.kind} · ${e.data.status}`,
+    keywords: [...e.data.stack, e.data.org ?? ""].join(" "),
     kind: "work" as const,
     href: `/work/${e.id}`,
   }));
@@ -61,7 +63,6 @@ const rooms: CmdItem[] = [
     href: s.path,
   })),
   { label: "résumé (printable)", meta: "/resume", kind: "room", href: "/resume" },
-  { label: "changelog (git log)", meta: "/changelog", kind: "room", href: "/changelog" },
   { label: "sprite editor", meta: "/playground/sprite-editor", kind: "room", href: "/playground/sprite-editor" },
 ];
 
@@ -133,7 +134,7 @@ const items: CmdItem[] = [...rooms, ...work, ...shelves, ...notes, ...posts, ...
             role="option"
             aria-selected={idx === 0 ? "true" : "false"}
             data-cmd-item
-            data-cmd-text={`${it.label} ${it.meta} ${it.kind}`.toLowerCase()}
+            data-cmd-text={`${it.label} ${it.meta} ${it.keywords ?? ""} ${it.kind}`.toLowerCase()}
             data-cmd-href={it.href ?? ""}
             data-cmd-action={it.action ?? ""}
           >
