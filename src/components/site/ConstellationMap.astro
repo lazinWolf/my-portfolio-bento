@@ -1,0 +1,260 @@
+---
+/*
+ * Constellation map: plots the site's rooms as three star constellations
+ * (the work / the person / the site) with orbiting satellites for live
+ * entries. Used on both /map and /404.
+ */
+import { getCollection } from "astro:content";
+import { SECTIONS } from "../../lib/sections";
+
+const workCount = (await getCollection("work")).filter((e) => !e.data.draft).length;
+const shelfCount = (await getCollection("shelves")).filter((e) => !e.data.draft).length;
+const noteCount = (await getCollection("notes")).filter((e) => !e.data.draft).length;
+const postCount = (await getCollection("blog")).length;
+
+const counts: Record<string, number> = {
+  work: workCount,
+  beyond: shelfCount,
+  log: noteCount + postCount,
+};
+
+interface StarPos {
+  id: string;
+  x: number;
+  y: number;
+}
+
+/* Hand-tuned coordinates on a 900x480 star chart so constellations never collide. */
+const POSITIONS: Record<string, StarPos> = {
+  // Home pole star
+  home: { id: "home", x: 450, y: 74 },
+  // Constellation 1: the work (left-ish)
+  work: { id: "work", x: 210, y: 185 },
+  about: { id: "about", x: 120, y: 310 },
+  links: { id: "links", x: 270, y: 345 },
+  // Constellation 2: the person (center-right)
+  now: { id: "now", x: 450, y: 210 },
+  beyond: { id: "beyond", x: 560, y: 145 },
+  log: { id: "log", x: 585, y: 295 },
+  uses: { id: "uses", x: 450, y: 370 },
+  playground: { id: "playground", x: 710, y: 220 },
+  guestbook: { id: "guestbook", x: 745, y: 365 },
+  // Constellation 3: the site (bottom)
+  colophon: { id: "colophon", x: 330, y: 425 },
+  map: { id: "map", x: 580, y: 425 },
+};
+
+const EDGES: [string, string][] = [
+  ["home", "work"],
+  ["home", "now"],
+  ["home", "beyond"],
+  ["work", "about"],
+  ["work", "links"],
+  ["about", "links"],
+  ["now", "beyond"],
+  ["now", "log"],
+  ["now", "uses"],
+  ["beyond", "playground"],
+  ["log", "playground"],
+  ["log", "guestbook"],
+  ["uses", "colophon"],
+  ["colophon", "map"],
+  ["log", "map"],
+];
+
+const stars = [
+  {
+    id: "home",
+    label: "front door",
+    path: "/",
+    blurb: "the bento hub — intro, hire lane, live tiles",
+    group: "origin",
+    x: POSITIONS.home.x,
+    y: POSITIONS.home.y,
+    count: 0,
+    primary: true,
+  },
+  ...SECTIONS.map((s) => {
+    const pos = POSITIONS[s.id] ?? { x: 450, y: 240 };
+    return {
+      id: s.id,
+      label: s.label,
+      path: s.path,
+      blurb: s.blurb,
+      group: s.group,
+      x: pos.x,
+      y: pos.y,
+      count: counts[s.id] ?? 0,
+      primary: Boolean(s.primary),
+    };
+  }),
+];
+
+const starById = Object.fromEntries(stars.map((s) => [s.id, s]));
+---
+
+<div class="constellation-wrap flex flex-col gap-4">
+  <div class="relative overflow-hidden border border-darkslate-400 bg-darkslate-600/60">
+    <svg
+      viewBox="0 0 900 480"
+      class="block h-auto w-full select-none"
+      role="img"
+      aria-label="Interactive star chart of all rooms on the site"
+    >
+      {/* Subtle coordinate crosshair */}
+      <line x1="450" y1="0" x2="450" y2="480" stroke="var(--darkslate-400)" stroke-width="0.5" stroke-dasharray="2 6" opacity="0.5" />
+      <line x1="0" y1="240" x2="900" y2="240" stroke="var(--darkslate-400)" stroke-width="0.5" stroke-dasharray="2 6" opacity="0.5" />
+
+      {/* Constellation edges */}
+      {EDGES.map(([aId, bId]) => {
+        const a = starById[aId];
+        const b = starById[bId];
+        if (!a || !b) return null;
+        return (
+          <line
+            x1={a.x}
+            y1={a.y}
+            x2={b.x}
+            y2={b.y}
+            stroke="var(--darkslate-300)"
+            stroke-width="1"
+            stroke-dasharray="3 5"
+            opacity="0.45"
+            data-edge={`${aId},${bId}`}
+          />
+        );
+      })}
+
+      {/* Stars */}
+      {stars.map((s) => {
+        const r = s.id === "home" ? 7 : s.primary ? 5 : 4;
+        const satCount = Math.min(s.count, 5);
+        return (
+          <a
+            href={s.path}
+            class="star-node group"
+            data-star-id={s.id}
+            data-star-label={s.label}
+            data-star-path={s.path}
+            data-star-blurb={s.blurb}
+          >
+            {/* Orbit ring for rooms with entries */}
+            {satCount > 0 && (
+              <circle
+                cx={s.x}
+                cy={s.y}
+                r={r + 12}
+                fill="none"
+                stroke="var(--darkslate-400)"
+                stroke-width="1"
+                stroke-dasharray="2 3"
+              />
+            )}
+            {/* Orbiting satellites */}
+            {Array.from({ length: satCount }).map((_, idx) => {
+              const angle = (idx / satCount) * Math.PI * 2 - Math.PI / 2;
+              const sx = s.x + Math.cos(angle) * (r + 12);
+              const sy = s.y + Math.sin(angle) * (r + 12);
+              return (
+                <rect
+                  x={sx - 1.5}
+                  y={sy - 1.5}
+                  width="3"
+                  height="3"
+                  fill="var(--primary-500)"
+                  opacity="0.85"
+                />
+              );
+            })}
+            {/* Invisible hit target */}
+            <circle cx={s.x} cy={s.y} r="20" fill="transparent" />
+            {/* Pixel star diamond */}
+            <rect
+              x={s.x - r}
+              y={s.y - r}
+              width={r * 2}
+              height={r * 2}
+              fill={s.id === "home" ? "var(--primary-500)" : "var(--darkslate-50)"}
+              stroke="var(--darkslate-700)"
+              stroke-width="1.5"
+              class="star-core transition-colors"
+            />
+            <text
+              x={s.x}
+              y={s.y + r + 16}
+              text-anchor="middle"
+              fill="var(--darkslate-100)"
+              class="font-pixel text-[12px] tracking-wider"
+            >
+              {s.label}
+            </text>
+          </a>
+        );
+      })}
+    </svg>
+  </div>
+
+  <div
+    data-star-readout
+    class="flex flex-wrap items-center justify-between gap-2 border border-darkslate-400/70 bg-darkslate-500/70 px-3 py-2 font-pixel text-xs"
+  >
+    <span class="text-darkslate-200" data-readout-text>
+      hover or focus any star to inspect · click to jump
+    </span>
+    <span class="text-darkslate-300" data-readout-path>/map</span>
+  </div>
+</div>
+
+<style>
+  .star-node:hover .star-core,
+  .star-node:focus-visible .star-core {
+    fill: var(--primary-500);
+  }
+  .star-node:hover text,
+  .star-node:focus-visible text {
+    fill: var(--primary-500);
+  }
+  .star-node:focus-visible {
+    outline: none;
+  }
+</style>
+
+<script>
+  function initConstellation() {
+    const readout = document.querySelector<HTMLElement>("[data-readout-text]");
+    const pathEl = document.querySelector<HTMLElement>("[data-readout-path]");
+    const nodes = document.querySelectorAll<SVGAElement>("[data-star-id]");
+    const edges = document.querySelectorAll<SVGLineElement>("[data-edge]");
+    if (!readout || !pathEl || !nodes.length) return;
+
+    const reset = () => {
+      readout.textContent = "hover or focus any star to inspect · click to jump";
+      pathEl.textContent = "/map";
+      edges.forEach((e) => {
+        e.setAttribute("stroke", "var(--darkslate-300)");
+        e.setAttribute("opacity", "0.45");
+      });
+    };
+
+    nodes.forEach((node) => {
+      const activate = () => {
+        const id = node.dataset.starId ?? "";
+        const label = node.dataset.starLabel ?? "";
+        const blurb = node.dataset.starBlurb ?? "";
+        const path = node.dataset.starPath ?? "";
+        readout.textContent = `${label} — ${blurb}`;
+        pathEl.textContent = path;
+        edges.forEach((e) => {
+          const connected = (e.dataset.edge ?? "").split(",").includes(id);
+          e.setAttribute("stroke", connected ? "var(--primary-500)" : "var(--darkslate-300)");
+          e.setAttribute("opacity", connected ? "0.9" : "0.2");
+        });
+      };
+      node.addEventListener("mouseenter", activate);
+      node.addEventListener("focus", activate);
+      node.addEventListener("mouseleave", reset);
+      node.addEventListener("blur", reset);
+    });
+  }
+  document.addEventListener("astro:page-load", initConstellation);
+</script>

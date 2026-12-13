@@ -1,0 +1,197 @@
+---
+/*
+ * The index: a full-screen, browsable map of the whole site, grouped into
+ * the work / the person / the site, with each section's latest entries
+ * listed underneath. Native <dialog>: Esc closes, focus is trapped.
+ * Opened by any [data-index-open] button, or the "m" key.
+ */
+import { getCollection } from "astro:content";
+import PixelSprite from "../PixelSprite.astro";
+import { GROUP_LABELS, SECTIONS, type SectionGroup } from "../../lib/sections";
+import { SITE } from "../../site-config";
+
+const visible = <T extends { data: { draft?: boolean } }>(e: T) => !e.data.draft;
+
+const work = (await getCollection("work"))
+  .filter(visible)
+  .sort(
+    (a, b) =>
+      Number(b.data.featured) - Number(a.data.featured) ||
+      b.data.start.valueOf() - a.data.start.valueOf(),
+  )
+  .slice(0, 5)
+  .map((e) => ({ label: e.data.title, href: `/work/${e.id}` }));
+
+const shelves = (await getCollection("shelves"))
+  .filter(visible)
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((e) => ({ label: e.data.title.toLowerCase(), href: `/beyond/${e.id}` }));
+
+const notes = (await getCollection("notes"))
+  .filter(visible)
+  .sort((a, b) => b.data.planted.valueOf() - a.data.planted.valueOf())
+  .slice(0, 3)
+  .map((e) => ({ label: e.data.title, href: `/log/${e.id}` }));
+
+const children: Record<string, { label: string; href: string }[]> = {
+  work,
+  beyond: shelves,
+  log: notes,
+};
+
+const groups = (Object.keys(GROUP_LABELS) as SectionGroup[]).map((g) => ({
+  id: g,
+  label: GROUP_LABELS[g],
+  sections: SECTIONS.filter((s) => s.group === g),
+}));
+---
+
+<dialog
+  id="site-index"
+  aria-label="Site index"
+  class="site-index m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-darkslate-50"
+>
+  <div class="min-h-full bg-darkslate-700/95">
+    <div class="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-6 sm:px-6">
+      <div class="flex items-center justify-between gap-4">
+        <p class="m-0 font-pixel text-xs text-darkslate-300">
+          ~/{SITE.author.shortName.toLowerCase()} <span aria-hidden="true">·</span> index
+        </p>
+        <button
+          type="button"
+          data-index-close
+          class="font-pixel border border-darkslate-400 bg-darkslate-500 px-2.5 py-1 text-xs text-darkslate-100 hover:border-primary-500 hover:text-primary-500"
+        >
+          close <span class="text-darkslate-300">esc</span>
+        </button>
+      </div>
+
+      <section aria-labelledby="index-hire" class="flex flex-col gap-3">
+        <h2 id="index-hire" class="m-0 font-pixel text-xs uppercase tracking-widest text-darkslate-300">
+          hiring? start here
+        </h2>
+        <div class="flex flex-wrap gap-2 font-pixel text-sm">
+          <a href={SITE.links.resume} class="btn-chrome px-3 py-1.5">résumé</a>
+          <a href="/work" class="btn-chrome px-3 py-1.5">work</a>
+          <a href={`mailto:${SITE.links.email}`} class="btn-chrome px-3 py-1.5">email</a>
+          <a href={SITE.links.github} rel="me noopener" target="_blank" class="btn-chrome px-3 py-1.5">github ↗</a>
+          <a href={SITE.links.linkedin} rel="me noopener" target="_blank" class="btn-chrome px-3 py-1.5">linkedin ↗</a>
+        </div>
+      </section>
+
+      <div class="grid gap-10 md:grid-cols-3">
+        {
+          groups.map((g) => (
+            <section aria-labelledby={`index-${g.id}`} class="flex flex-col gap-4">
+              <h2
+                id={`index-${g.id}`}
+                class="m-0 border-b border-darkslate-400 pb-2 font-pixel text-xs uppercase tracking-widest text-darkslate-300"
+              >
+                {g.label}
+              </h2>
+              <ul class="m-0 flex list-none flex-col gap-5 p-0">
+                {g.sections.map((s) => (
+                  <li class="flex flex-col gap-1">
+                    <a href={s.path} class="group flex items-center gap-2 font-pixel text-lg hover:text-primary-500">
+                      <span class="inline-flex w-6 justify-center" aria-hidden="true">
+                        {s.sprite ? (
+                          <PixelSprite name={s.sprite} scale={1} play="hover" />
+                        ) : (
+                          <span class="text-darkslate-300">·</span>
+                        )}
+                      </span>
+                      {s.label}
+                    </a>
+                    <p class="m-0 pl-8 text-xs text-darkslate-300">{s.blurb}</p>
+                    {children[s.id]?.length ? (
+                      <ul class="m-0 mt-1 flex list-none flex-col gap-1 border-l border-darkslate-400 pl-3 ml-8">
+                        {children[s.id].map((c) => (
+                          <li>
+                            <a href={c.href} class="block truncate text-sm text-darkslate-100 hover:text-primary-500">
+                              {c.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+
+      <p class="m-0 font-pixel text-2xs text-darkslate-300">
+        tip: press <kbd class="text-darkslate-100">m</kbd> anywhere to open this.
+      </p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  let abort: AbortController | undefined;
+
+  function init() {
+    abort?.abort();
+    abort = new AbortController();
+    const { signal } = abort;
+    const dialog = document.getElementById("site-index") as HTMLDialogElement | null;
+    if (!dialog) return;
+
+    const open = () => {
+      if (!dialog.open) dialog.showModal();
+    };
+    document.querySelectorAll("[data-index-open]").forEach((b) =>
+      b.addEventListener("click", open, { signal }),
+    );
+    dialog
+      .querySelector("[data-index-close]")
+      ?.addEventListener("click", () => dialog.close(), { signal });
+    // Click on the backdrop area (outside the content column) closes.
+    dialog.addEventListener(
+      "click",
+      (e) => {
+        if (e.target === dialog) dialog.close();
+      },
+      { signal },
+    );
+    // Navigating from inside the dialog: close it so the swap is clean.
+    dialog.querySelectorAll("a").forEach((a) =>
+      a.addEventListener("click", () => dialog.close(), { signal }),
+    );
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key !== "m" || e.metaKey || e.ctrlKey || e.altKey) return;
+        const t = e.target as HTMLElement | null;
+        if (t?.closest("input, textarea, select, [contenteditable]")) return;
+        e.preventDefault();
+        if (dialog.open) dialog.close();
+        else open();
+      },
+      { signal },
+    );
+  }
+
+  document.addEventListener("astro:page-load", init);
+</script>
+
+<style>
+  .site-index::backdrop {
+    background: transparent;
+  }
+  .site-index[open] {
+    animation: index-in 120ms steps(3) both;
+  }
+  @keyframes index-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-index[open] {
+      animation: none;
+    }
+  }
+</style>

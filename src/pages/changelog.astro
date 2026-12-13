@@ -1,0 +1,72 @@
+---
+import { execSync } from "node:child_process";
+import SectionLayout from "../layouts/SectionLayout.astro";
+import MarginNote from "../components/site/MarginNote.astro";
+import Stamp from "../components/site/Stamp.astro";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+
+interface Commit {
+  hash: string;
+  date: string;
+  subject: string;
+  branch?: string;
+}
+
+let commits: Commit[] = [];
+let branch = "redesign";
+try {
+  branch = execSync("git rev-parse --abbrev-ref HEAD", { encoding: "utf8" }).trim();
+  const raw = execSync("git log -n 40 --format=%h%x09%cs%x09%s", { encoding: "utf8" }).trim();
+  if (raw) {
+    commits = raw.split("\n").map((line) => {
+      const [hash = "", date = "", ...rest] = line.split("\t");
+      return { hash, date, subject: rest.join("\t") };
+    });
+  }
+} catch {}
+---
+
+<SectionLayout
+  title={`changelog · ${SITE.author.fullName}`}
+  description="Site changes, generated straight from git log at build time."
+  meta={[`branch: ${branch}`, `${commits.length} commits`]}
+>
+  <div class="relative flex flex-col gap-6">
+    <MarginNote side="right" top="0">
+      ← generated from git log at build time
+    </MarginNote>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 border border-darkslate-400/70 bg-darkslate-500/60 px-3 py-2 font-pixel text-2xs">
+      <span class="text-darkslate-200">
+        the site is itself a project — every change is public.
+      </span>
+      <a
+        href={SITE.links.github}
+        target="_blank"
+        rel="me noopener"
+        class="text-primary-500 hover:underline"
+      >
+        source on github ↗
+      </a>
+    </div>
+
+    <ul class="m-0 list-none divide-y divide-darkslate-400/60 border-y border-darkslate-400/60 p-0">
+      {
+        commits.map((c, idx) => (
+          <li class="flex flex-wrap items-baseline justify-between gap-3 py-3">
+            <span class="flex min-w-0 flex-wrap items-baseline gap-2.5">
+              <code class="font-pixel text-2xs text-primary-500">{c.hash}</code>
+              <span class="text-sm text-darkslate-100">{c.subject}</span>
+              {idx === 0 && <Stamp label="HEAD" tone="accent" tilt={0} />}
+            </span>
+            <time class="font-pixel text-3xs text-darkslate-300 shrink-0" datetime={c.date}>
+              {c.date}
+            </time>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</SectionLayout>

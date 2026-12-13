@@ -1,0 +1,54 @@
+---
+import { getCollection, render } from "astro:content";
+import SectionLayout from "../../layouts/SectionLayout.astro";
+import Stamp from "../../components/site/Stamp.astro";
+import { isoDate } from "../../lib/dates";
+import { SITE } from "../../site-config";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const notes = (await getCollection("notes")).filter((n) => !n.data.draft);
+  return notes.map((note) => ({
+    params: { id: note.id },
+    props: { note },
+  }));
+}
+
+const { note } = Astro.props;
+const { Content } = await render(note);
+const d = note.data;
+const meta = [
+  `planted ${isoDate(d.planted)}`,
+  d.tended ? `tended ${isoDate(d.tended)}` : undefined,
+].filter(Boolean) as string[];
+---
+
+<SectionLayout
+  title={`${d.title} · log · ${SITE.author.fullName}`}
+  description={`${d.type} (${d.stage}): ${d.title}`}
+  heading={d.title}
+  intro={undefined}
+  meta={meta}
+>
+  <div slot="lead" class="flex flex-wrap items-center gap-2 pt-1">
+    <Stamp label={d.type} tone="ink" tilt={0} />
+    <Stamp label={d.stage} tone="accent" tilt={-2} />
+    {
+      d.tags.map((t) => (
+        <span class="font-pixel text-3xs text-darkslate-300">#{t}</span>
+      ))
+    }
+  </div>
+
+  <div class="flex flex-col gap-8">
+    <div
+      class="prose prose-invert max-w-none prose-headings:font-pixel prose-headings:font-normal prose-headings:text-darkslate-50 prose-p:text-darkslate-100 prose-a:text-primary-500 prose-code:text-primary-300 prose-pre:border prose-pre:border-darkslate-400 prose-pre:bg-darkslate-600"
+    >
+      <Content />
+    </div>
+    <div class="border-t border-darkslate-400/70 pt-6 font-pixel text-xs">
+      <a href="/log" class="text-darkslate-200 hover:text-primary-500">← back to log</a>
+    </div>
+  </div>
+</SectionLayout>

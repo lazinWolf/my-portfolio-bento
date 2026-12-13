@@ -1,0 +1,98 @@
+---
+/*
+ * Header for every inner page: a path breadcrumb on the left (the "where am
+ * I" line, ~/dividh/work/foo), the primary sections inline on desktop, and
+ * the always-visible hire lane (résumé) plus the index menu button.
+ */
+import { SECTIONS, crumbs, sectionFor } from "../../lib/sections";
+import { SITE } from "../../site-config";
+import SiteIndex from "./SiteIndex.astro";
+
+const path = Astro.url.pathname;
+const current = sectionFor(path);
+const trail = crumbs(path);
+const home = `~/${SITE.author.shortName.toLowerCase()}`;
+const primary = SECTIONS.filter((s) => s.primary);
+---
+
+<header
+  class="site-header sticky top-0 z-40 w-full border-b border-darkslate-400/60 bg-darkslate-700/80 backdrop-blur-sm"
+>
+  <div class="mx-auto flex h-12 max-w-5xl items-center gap-4 px-4 sm:px-6">
+    <nav aria-label="Breadcrumb" class="min-w-0 flex-1">
+      <ol class="m-0 flex list-none items-center gap-1 overflow-hidden p-0 font-pixel text-xs">
+        <li class="shrink-0">
+          <a href="/" class="text-darkslate-50 hover:text-primary-500">{home}</a>
+        </li>
+        {
+          trail.map((c, i) => (
+            <li class="flex min-w-0 items-center gap-1">
+              <span class="text-darkslate-300" aria-hidden="true">/</span>
+              {i === trail.length - 1 ? (
+                <span aria-current="page" class="truncate text-darkslate-200">
+                  {c.label}
+                </span>
+              ) : (
+                <a href={c.href} class="truncate text-darkslate-200 hover:text-primary-500">
+                  {c.label}
+                </a>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <nav aria-label="Sections" class="hidden lg:block">
+      <ul class="m-0 flex list-none items-center gap-4 p-0 font-pixel text-xs">
+        {
+          primary.map((s) => (
+            <li>
+              <a
+                href={s.path}
+                aria-current={current?.id === s.id ? "true" : undefined}
+                class:list={[
+                  "py-1 hover:text-primary-500",
+                  current?.id === s.id
+                    ? "text-darkslate-50 underline decoration-primary-500 decoration-2 underline-offset-[6px]"
+                    : "text-darkslate-300",
+                ]}
+              >
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <a
+        href="/resume"
+        class="btn-chrome font-pixel px-2.5 py-1 text-xs"
+      >
+        résumé
+      </a>
+      <button
+        type="button"
+        data-cmd-open
+        class="font-pixel border border-darkslate-400 bg-darkslate-500 px-2 py-1 text-xs text-darkslate-200 hover:border-primary-500 hover:text-primary-500 cursor-pointer"
+        title="Command palette (Ctrl+K / Cmd+K)"
+      >
+        ⌘K
+      </button>
+      <button
+        type="button"
+        data-index-open
+        aria-haspopup="dialog"
+        aria-controls="site-index"
+        class="font-pixel border border-darkslate-400 bg-darkslate-500 px-2.5 py-1 text-xs text-darkslate-100 hover:border-primary-500 hover:text-primary-500 cursor-pointer"
+        title="Index (press m)"
+      >
+        index
+      </button>
+    </div>
+  </div>
+</header>
+
+<SiteIndex />

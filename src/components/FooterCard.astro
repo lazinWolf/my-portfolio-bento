@@ -1,33 +1,99 @@
 ---
-import Card from "./Card/index.astro";
 import PixelSprite from "./PixelSprite.astro";
+import { getMoonInfo } from "../lib/moon";
 
 interface Props {
   class?: string;
-  colSpan?: string;
-  rowSpan?: string;
 }
-const { class: className, colSpan, rowSpan } = Astro.props;
+const { class: className } = Astro.props;
+const moon = getMoonInfo();
 ---
 
-<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-4" centerY>
-  <div class="flex flex-col items-center justify-center gap-2 text-center">
-    <PixelSprite name="skull" play="hover" scale={2} />
-    <p class="m-0 text-3xs text-darkslate-300">
-      © {new Date().getFullYear()} · built with <a
-        class="text-darkslate-100 hover:text-primary-500"
-        href="https://astro.build/"
-        target="_blank"
-        rel="noopener">Astro</a
+<footer
+  class:list={[
+    "flex flex-col items-center justify-center gap-1.5 border-t border-darkslate-400/70 px-2 py-3 text-center min-w-0",
+    className,
+  ]}
+>
+  <div class="flex flex-wrap items-center justify-center gap-2.5">
+    <button
+      type="button"
+      data-candle-toggle
+      aria-pressed="false"
+      title="Light / snuff candle (dims the starfield)"
+      class="border-0 bg-transparent p-0 opacity-75 hover:opacity-100 cursor-pointer"
+    >
+      <PixelSprite name="candle" play="hover" scale={2} label="candle ritual" />
+    </button>
+    <div class="flex items-center gap-2 font-pixel text-3xs text-darkslate-300">
+      <button
+        type="button"
+        data-cmd-open
+        class="border-0 bg-transparent p-0 font-pixel text-3xs text-darkslate-200 hover:text-primary-500 cursor-pointer"
+        title="Command palette (Ctrl+K / Cmd+K)"
       >
-    </p>
-    <p class="m-0 text-3xs text-darkslate-300">
-      based on <a
-        class="underline underline-offset-2 hover:text-primary-500"
-        href="https://github.com/Ladvace/astro-bento-portfolio"
-        target="_blank"
-        rel="noopener">astro-bento-portfolio</a
+        ⌘K
+      </button>
+      <span aria-hidden="true">·</span>
+      <button
+        type="button"
+        data-index-open
+        class="border-0 bg-transparent p-0 font-pixel text-3xs text-darkslate-200 hover:text-primary-500 cursor-pointer"
       >
-    </p>
+        index [m]
+      </button>
+      <span aria-hidden="true">·</span>
+      <a href="/map" class="text-darkslate-200 hover:text-primary-500">map</a>
+      <span aria-hidden="true">·</span>
+      <a href="/changelog" class="text-darkslate-200 hover:text-primary-500">git</a>
+    </div>
   </div>
-</Card>
+  <p class="m-0 text-3xs text-darkslate-300">
+    <span data-moon-name title={`Lunar age ~${moon.ageDays}d`}>{moon.name}</span>
+    {" · "}
+    <a
+      class="text-darkslate-100 hover:text-primary-500"
+      href="https://astro.build/"
+      target="_blank"
+      rel="noopener">Astro</a
+    >
+    {" · "}
+    <a
+      class="underline underline-offset-2 hover:text-primary-500"
+      href="https://github.com/Ladvace/astro-bento-portfolio"
+      target="_blank"
+      rel="noopener">template</a
+    >
+  </p>
+</footer>
+
+<script>
+  import { isCandleLit, toggleCandle } from "../lib/appearance";
+  import { getMoonInfo } from "../lib/moon";
+
+  function initFooterRituals() {
+    const candleBtn = document.querySelector<HTMLButtonElement>("[data-candle-toggle]");
+    if (candleBtn) {
+      const sync = () => {
+        const lit = isCandleLit();
+        candleBtn.setAttribute("aria-pressed", String(lit));
+        candleBtn.classList.toggle("opacity-100", lit);
+        candleBtn.classList.toggle("opacity-65", !lit);
+      };
+      candleBtn.addEventListener("click", () => {
+        toggleCandle();
+        sync();
+      });
+      sync();
+    }
+
+    const moonEl = document.querySelector<HTMLElement>("[data-moon-name]");
+    if (moonEl) {
+      const m = getMoonInfo(new Date());
+      moonEl.textContent = m.name;
+      moonEl.title = `Lunar illumination ${Math.round(m.illumination * 100)}% · age ${m.ageDays}d`;
+    }
+  }
+
+  document.addEventListener("astro:page-load", initFooterRituals);
+</script>

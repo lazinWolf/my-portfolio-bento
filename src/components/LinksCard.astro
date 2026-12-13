@@ -34,9 +34,16 @@ const ROW =
   colSpan={colSpan}
   rowSpan={rowSpan}
   class={className}
-  title="Find me"
   padding="p-5"
 >
+  <div class="flex items-baseline justify-between gap-2">
+    <h2 class="m-0 font-pixel text-xl">
+      <a href="/links" class="hover:text-primary-500">Find me</a>
+    </h2>
+    <a href="/links" class="font-pixel text-xs text-darkslate-300 hover:text-primary-500">
+      all →
+    </a>
+  </div>
   <ul class="list-none m-0 mt-3 p-0 flex flex-col gap-1">
     {
       rows.map((r) => (

@@ -1,0 +1,68 @@
+---
+import { getEntry, render } from "astro:content";
+import SectionLayout from "../layouts/SectionLayout.astro";
+import PixelSprite from "../components/PixelSprite.astro";
+import { SPRITES, type SpriteName } from "../lib/pixel-sprites";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+
+const page = await getEntry("pages", "colophon");
+const rendered = page ? await render(page) : null;
+const spriteNames = Object.keys(SPRITES) as SpriteName[];
+---
+
+<SectionLayout
+  title={`colophon · ${SITE.author.fullName}`}
+  description="How this site is built: stack, typography, sprites, and design rules."
+  updated={page?.data.updated}
+>
+  <div class="flex flex-col gap-10">
+    {
+      rendered && (
+        <div class="prose prose-invert max-w-none prose-headings:font-pixel prose-headings:font-normal prose-headings:text-darkslate-50 prose-p:text-darkslate-100 prose-a:text-primary-500">
+          <rendered.Content />
+        </div>
+      )
+    }
+
+    <section class="flex flex-col gap-4 border-t border-darkslate-400/70 pt-6">
+      <h2 class="m-0 font-pixel text-lg">architecture</h2>
+      <dl class="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-2 text-sm">
+        <div>
+          <dt class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">framework</dt>
+          <dd class="m-0 mt-0.5 text-darkslate-100">Astro (SSR + static prerendered rooms) on Netlify</dd>
+        </div>
+        <div>
+          <dt class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">typography</dt>
+          <dd class="m-0 mt-0.5 text-darkslate-100">Departure Mono (headings &amp; UI) + Satoshi (body)</dd>
+        </div>
+        <div>
+          <dt class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">palette</dt>
+          <dd class="m-0 mt-0.5 text-darkslate-100">Cosmic black + bone ink + switchable mood accent</dd>
+        </div>
+        <div>
+          <dt class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">guestbook</dt>
+          <dd class="m-0 mt-0.5 text-darkslate-100">Drizzle ORM + Turso/libSQL (graceful offline fallback)</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="flex flex-col gap-4 border-t border-darkslate-400/70 pt-6">
+      <div class="flex items-baseline justify-between">
+        <h2 class="m-0 font-pixel text-lg">sprite sheet ({spriteNames.length})</h2>
+        <a href="/playground/sprite-editor" class="font-pixel text-xs text-darkslate-300 hover:text-primary-500">
+          open sprite editor →
+        </a>
+      </div>
+      <ul class="m-0 grid list-none grid-cols-3 gap-3 p-0 sm:grid-cols-5">
+        {spriteNames.map((name) => (
+          <li class="flex flex-col items-center gap-2 border border-darkslate-400/70 p-3">
+            <PixelSprite name={name} play="hover" scale={2} />
+            <span class="font-pixel text-3xs text-darkslate-300">{name}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</SectionLayout>

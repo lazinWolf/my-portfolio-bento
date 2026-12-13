@@ -13,6 +13,7 @@
 
 <script>
   import { prefersReducedMotion, runWhileVisible } from "../lib/motion-gate";
+  import { moonPixels } from "../lib/moon";
 
   const canvas = document.getElementById("cosmic-backdrop") as HTMLCanvasElement;
   const ctx = canvas.getContext("2d");
@@ -96,16 +97,8 @@
       n++;
     }
 
-    // crescent moon, top-right corner: a disc minus an offset disc
-    const R = 5;
-    const px: number[] = [];
-    for (let dy = 0; dy <= 2 * R; dy++)
-      for (let dx = 0; dx <= 2 * R; dx++) {
-        const a = (dx - R) ** 2 + (dy - R) ** 2 <= R * R + 1;
-        const b = (dx - R - 3) ** 2 + (dy - R + 2) ** 2 <= (R - 1) ** 2 + 1;
-        if (a && !b) px.push(dx, dy);
-      }
-    moon = Int16Array.from(px);
+    // real lunar phase in the top-right corner
+    moon = Int16Array.from(moonPixels(5, new Date()));
     shooting = false;
   }
 

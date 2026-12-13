@@ -1,0 +1,108 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+import SectionLayout from "../layouts/SectionLayout.astro";
+import EmptyState from "../components/site/EmptyState.astro";
+import MarginNote from "../components/site/MarginNote.astro";
+import Stamp from "../components/site/Stamp.astro";
+import { period } from "../lib/dates";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+
+const aboutPage = await getEntry("pages", "about");
+const rendered = aboutPage ? await render(aboutPage) : null;
+const timeline = (await getCollection("timeline")).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+---
+
+<SectionLayout
+  title={`about · ${SITE.author.fullName}`}
+  description={`About ${SITE.author.fullName} — story, timeline, and where I'm headed.`}
+  updated={aboutPage?.data.updated}
+  meta={timeline.length ? [`${timeline.length} timeline entries`] : []}
+>
+  <div class="relative flex flex-col gap-12">
+    <MarginNote side="right" top="0">
+      ← chronological proof: dates &amp; receipts
+    </MarginNote>
+
+    {
+      rendered ? (
+        <div class="prose prose-invert max-w-none prose-headings:font-pixel prose-headings:font-normal prose-headings:text-darkslate-50 prose-p:text-darkslate-100 prose-a:text-primary-500">
+          <rendered.Content />
+        </div>
+      ) : (
+        <EmptyState title="story in progress" sprite="ghost" todo="src/data/pages/about.md">
+          <p class="m-0">
+            Long-form bio goes in <code>src/data/pages/about.md</code>. Meanwhile:{" "}
+            {SITE.author.tagline}
+          </p>
+        </EmptyState>
+      )
+    }
+
+    <section aria-labelledby="about-timeline" class="flex flex-col gap-5">
+      <div class="flex items-baseline justify-between border-b border-darkslate-400/70 pb-2">
+        <h2 id="about-timeline" class="m-0 font-pixel text-xl">timeline</h2>
+        <span class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">
+          newest first
+        </span>
+      </div>
+
+      {
+        timeline.length === 0 ? (
+          <EmptyState title="no timeline entries yet" sprite="candle" todo="src/data/timeline.yaml">
+            <p class="m-0">
+              Education, internships, hackathons and milestones live in{" "}
+              <code>src/data/timeline.yaml</code>.
+            </p>
+          </EmptyState>
+        ) : (
+          <ol class="m-0 list-none border-l border-darkslate-400 pl-5 flex flex-col gap-6">
+            {timeline.map((item) => {
+              const d = item.data;
+              return (
+                <li class="relative">
+                  <span
+                    aria-hidden="true"
+                    class="absolute -left-[25px] top-1.5 h-2 w-2 border border-primary-500 bg-darkslate-700"
+                  />
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="m-0 font-pixel text-base text-darkslate-50">
+                        {d.href ? (
+                          <a
+                            href={d.href}
+                            target={d.href.startsWith("http") ? "_blank" : undefined}
+                            rel={d.href.startsWith("http") ? "noopener" : undefined}
+                            class="hover:text-primary-500"
+                          >
+                            {d.title} {d.href.startsWith("http") ? "↗" : "→"}
+                          </a>
+                        ) : (
+                          d.title
+                        )}
+                      </h3>
+                      <Stamp label={d.kind} tone="dim" tilt={0} />
+                    </div>
+                    <time class="font-pixel text-2xs text-darkslate-300">
+                      {period(d.date, d.end)}
+                    </time>
+                  </div>
+                  {(d.org || d.note) && (
+                    <p class="m-0 mt-1 text-sm text-darkslate-200">
+                      {d.org && <span class="text-darkslate-100">{d.org}</span>}
+                      {d.org && d.note && " — "}
+                      {d.note}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )
+      }
+    </section>
+  </div>
+</SectionLayout>

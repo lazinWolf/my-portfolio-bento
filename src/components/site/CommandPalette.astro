@@ -1,0 +1,270 @@
+---
+/*
+ * Global command palette (Ctrl+K / Cmd+K or [data-cmd-open]).
+ * Fuzzy-searches all rooms, case files, shelves, notes/posts, and live
+ * actions (mood switch, candle ritual, sprite summon).
+ */
+import { getCollection } from "astro:content";
+import { SECTIONS } from "../../lib/sections";
+import { MOODS } from "../../lib/appearance";
+
+interface CmdItem {
+  label: string;
+  meta: string;
+  kind: "room" | "work" | "log" | "shelf" | "action";
+  href?: string;
+  action?: string;
+}
+
+const visible = <T extends { data: { draft?: boolean } }>(e: T) => !e.data.draft;
+
+const work = (await getCollection("work"))
+  .filter(visible)
+  .map((e) => ({
+    label: e.data.title,
+    meta: `${e.data.kind} · ${e.data.status}`,
+    kind: "work" as const,
+    href: `/work/${e.id}`,
+  }));
+
+const shelves = (await getCollection("shelves"))
+  .filter(visible)
+  .map((e) => ({
+    label: e.data.title.toLowerCase(),
+    meta: "beyond code shelf",
+    kind: "shelf" as const,
+    href: `/beyond/${e.id}`,
+  }));
+
+const notes = (await getCollection("notes"))
+  .filter(visible)
+  .map((e) => ({
+    label: e.data.title,
+    meta: `${e.data.type} · ${e.data.stage}`,
+    kind: "log" as const,
+    href: `/log/${e.id}`,
+  }));
+
+const posts = (await getCollection("blog")).map((e) => ({
+  label: e.data.title ?? e.id,
+  meta: "blog post",
+  kind: "log" as const,
+  href: `/blog/${e.id}`,
+}));
+
+const rooms: CmdItem[] = [
+  { label: "front door", meta: "/", kind: "room", href: "/" },
+  ...SECTIONS.map((s) => ({
+    label: s.label,
+    meta: s.path,
+    kind: "room" as const,
+    href: s.path,
+  })),
+  { label: "résumé (printable)", meta: "/resume", kind: "room", href: "/resume" },
+  { label: "changelog (git log)", meta: "/changelog", kind: "room", href: "/changelog" },
+  { label: "sprite editor", meta: "/playground/sprite-editor", kind: "room", href: "/playground/sprite-editor" },
+];
+
+const actions: CmdItem[] = [
+  ...MOODS.map((m) => ({
+    label: `mood: ${m.id}`,
+    meta: "switch accent colour",
+    kind: "action" as const,
+    action: `mood:${m.id}`,
+  })),
+  {
+    label: "ritual: toggle candle",
+    meta: "dim starfield / light flame",
+    kind: "action",
+    action: "candle:toggle",
+  },
+  {
+    label: "summon: ghost",
+    meta: "drop a wandering sprite",
+    kind: "action",
+    action: "summon:ghost",
+  },
+  {
+    label: "summon: skull",
+    meta: "drop a wandering sprite",
+    kind: "action",
+    action: "summon:skull",
+  },
+  {
+    label: "summon: rose",
+    meta: "drop a blooming sprite",
+    kind: "action",
+    action: "summon:rose",
+  },
+];
+
+const items: CmdItem[] = [...rooms, ...work, ...shelves, ...notes, ...posts, ...actions];
+---
+
+<dialog
+  id="cmd-palette"
+  aria-label="Command palette"
+  class="m-auto w-[min(36rem,calc(100vw-2rem))] border border-primary-500/80 bg-darkslate-600 p-0 text-darkslate-50 backdrop:bg-darkslate-700/85"
+>
+  <div class="flex flex-col">
+    <div class="flex items-center gap-2 border-b border-darkslate-400 px-3 py-2.5">
+      <span class="font-pixel text-xs text-primary-500" aria-hidden="true">&gt;</span>
+      <input
+        type="text"
+        data-cmd-input
+        placeholder="jump to room, case file, or command…"
+        autocomplete="off"
+        spellcheck="false"
+        class="w-full border-0 bg-transparent p-0 font-pixel text-sm text-darkslate-50 focus:outline-none"
+      />
+      <kbd class="border border-darkslate-400 px-1.5 py-0.5 font-pixel text-3xs text-darkslate-300">
+        esc
+      </kbd>
+    </div>
+
+    <ul
+      data-cmd-list
+      class="m-0 max-h-80 list-none divide-y divide-darkslate-400/50 overflow-y-auto p-0"
+      role="listbox"
+    >
+      {
+        items.map((it, idx) => (
+          <li
+            role="option"
+            aria-selected={idx === 0 ? "true" : "false"}
+            data-cmd-item
+            data-cmd-text={`${it.label} ${it.meta} ${it.kind}`.toLowerCase()}
+            data-cmd-href={it.href ?? ""}
+            data-cmd-action={it.action ?? ""}
+          >
+            <button
+              type="button"
+              class="flex w-full items-baseline justify-between gap-4 border-0 bg-transparent px-3 py-2.5 text-left hover:bg-darkslate-500 cursor-pointer"
+            >
+              <span class="flex min-w-0 items-center gap-2">
+                <span class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300 shrink-0">
+                  {it.kind}
+                </span>
+                <span class="truncate font-pixel text-sm text-darkslate-50">{it.label}</span>
+              </span>
+              <span class="shrink-0 truncate font-pixel text-3xs text-darkslate-300">
+                {it.meta}
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="flex items-center justify-between border-t border-darkslate-400/70 px-3 py-1.5 font-pixel text-3xs text-darkslate-300">
+      <span>↑↓ navigate · enter run</span>
+      <span>type ghost / skull / rose anywhere</span>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  #cmd-palette [data-cmd-item][aria-selected="true"] > button {
+    background: var(--darkslate-500);
+    outline: 1px solid var(--primary-500);
+    outline-offset: -1px;
+  }
+</style>
+
+<script>
+  import { setMood, toggleCandle, type MoodId } from "../../lib/appearance";
+  import type { SpriteName } from "../../lib/pixel-sprites";
+
+  function initCmdPalette() {
+    const dialog = document.getElementById("cmd-palette") as HTMLDialogElement | null;
+    if (!dialog) return;
+
+    const input = dialog.querySelector<HTMLInputElement>("[data-cmd-input]")!;
+    const rows = [...dialog.querySelectorAll<HTMLLIElement>("[data-cmd-item]")];
+    let selected = 0;
+
+    const visibleRows = () => rows.filter((r) => !r.hidden);
+
+    const setSelected = (idx: number) => {
+      const vis = visibleRows();
+      rows.forEach((r) => r.setAttribute("aria-selected", "false"));
+      if (!vis.length) return;
+      selected = ((idx % vis.length) + vis.length) % vis.length;
+      vis[selected].setAttribute("aria-selected", "true");
+      vis[selected].scrollIntoView({ block: "nearest" });
+    };
+
+    const filter = () => {
+      const q = input.value.trim().toLowerCase();
+      const terms = q.split(/\s+/).filter(Boolean);
+      rows.forEach((r) => {
+        const hay = r.dataset.cmdText ?? "";
+        r.hidden = terms.some((t) => !hay.includes(t));
+      });
+      setSelected(0);
+    };
+
+    const run = (row: HTMLLIElement) => {
+      const href = row.dataset.cmdHref;
+      const action = row.dataset.cmdAction;
+      dialog.close();
+      if (href) {
+        window.location.assign(href);
+        return;
+      }
+      if (action?.startsWith("mood:")) {
+        setMood(action.slice(5) as MoodId);
+      } else if (action === "candle:toggle") {
+        toggleCandle();
+      } else if (action?.startsWith("summon:")) {
+        const fn = (window as Window & { __summonSprite?: (n: SpriteName) => void }).__summonSprite;
+        fn?.(action.slice(7) as SpriteName);
+      }
+    };
+
+    const open = () => {
+      input.value = "";
+      filter();
+      if (!dialog.open) dialog.showModal();
+      input.focus();
+    };
+
+    document.querySelectorAll("[data-cmd-open]").forEach((btn) => {
+      btn.addEventListener("click", open);
+    });
+
+    input.addEventListener("input", filter);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSelected(selected + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelected(selected - 1);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const row = visibleRows()[selected];
+        if (row) run(row);
+      }
+    });
+
+    rows.forEach((r) => r.addEventListener("click", () => run(r)));
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    const w = window as Window & { __cmdPaletteBound?: boolean; __openCmdPalette?: () => void };
+    w.__openCmdPalette = open;
+    if (!w.__cmdPaletteBound) {
+      w.__cmdPaletteBound = true;
+      document.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          w.__openCmdPalette?.();
+        }
+      });
+    }
+  }
+
+  document.addEventListener("astro:page-load", initCmdPalette);
+</script>

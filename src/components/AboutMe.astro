@@ -1,41 +1,75 @@
 ---
-import Card from "./Card/index.astro";
+import { getCollection } from "astro:content";
 
 interface Props {
   class?: string;
-  colSpan?: string;
-  rowSpan?: string;
 }
-const { class: className, colSpan, rowSpan } = Astro.props;
+const { class: className } = Astro.props;
 
-/* TODO(owner): confirm or replace every item; placeholders for a backend/systems/AI role. */
+const works = (await getCollection("work")).filter((w) => !w.data.draft);
+const proofByTech = new Map<string, { href: string; title: string }>();
+for (const w of works) {
+  for (const t of w.data.stack) {
+    const key = t.toLowerCase();
+    if (!proofByTech.has(key)) {
+      proofByTech.set(key, { href: `/work/${w.id}`, title: w.data.title });
+    }
+  }
+}
+
 const stack = [
   { group: "Languages", items: ["Python", "Go", "TypeScript", "SQL"] },
   { group: "Backend", items: ["REST / gRPC", "Node.js", "FastAPI"] },
   { group: "Data & infra", items: ["PostgreSQL", "Redis", "Docker", "Linux"] },
   { group: "AI", items: ["PyTorch", "LLM tooling", "RAG"] },
 ];
-
-const CHIP =
-  "text-2xs px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100";
 ---
 
-<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-5">
-  <h2 class="m-0 mb-3 font-pixel text-xl">Stack</h2>
-  <div class="flex flex-col gap-3">
+<section
+  class:list={[
+    "flex flex-col justify-between gap-3 border-t border-darkslate-400/70 px-2 py-4 min-w-0",
+    className,
+  ]}
+>
+  <div class="flex items-baseline justify-between gap-2">
+    <h2 class="m-0 font-pixel text-lg text-darkslate-50">
+      <a href="/about" class="hover:text-primary-500">stack</a>
+    </h2>
+    <a href="/about" class="font-pixel text-3xs text-darkslate-300 hover:text-primary-500">
+      with receipts →
+    </a>
+  </div>
+
+  <div class="flex flex-col gap-2.5">
     {
       stack.map(({ group, items }) => (
-        <div class="flex flex-col gap-1.5">
-          <span class="text-3xs uppercase tracking-widest text-darkslate-300 font-pixel">
+        <div class="flex flex-col gap-1">
+          <span class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">
             {group}
           </span>
-          <ul class="list-none m-0 p-0 flex flex-wrap gap-1.5">
-            {items.map((label) => (
-              <li class={CHIP}>{label}</li>
-            ))}
-          </ul>
+          <p class="m-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs leading-relaxed">
+            {items.map((label, i) => {
+              const proof = proofByTech.get(label.toLowerCase());
+              return (
+                <>
+                  {i > 0 && <span class="text-darkslate-400" aria-hidden="true">·</span>}
+                  {proof ? (
+                    <a
+                      href={proof.href}
+                      title={`Proven in ${proof.title}`}
+                      class="text-darkslate-50 underline decoration-primary-500/70 underline-offset-4 hover:text-primary-500"
+                    >
+                      {label}
+                    </a>
+                  ) : (
+                    <span class="text-darkslate-300">{label}</span>
+                  )}
+                </>
+              );
+            })}
+          </p>
         </div>
       ))
     }
   </div>
-</Card>
+</section>

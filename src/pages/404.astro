@@ -1,0 +1,26 @@
+---
+import SectionLayout from "../layouts/SectionLayout.astro";
+import ConstellationMap from "../components/site/ConstellationMap.astro";
+import PixelSprite from "../components/PixelSprite.astro";
+import Stamp from "../components/site/Stamp.astro";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+---
+
+<SectionLayout
+  title={`404 · ${SITE.author.fullName}`}
+  description="Page not found — pick a star from the constellation map."
+  heading="404 · off route"
+  intro="Nothing lives at this URL. Pick a star below to get back."
+  width="wide"
+  noindex
+>
+  <div slot="lead" class="flex items-center gap-3 pt-1">
+    <PixelSprite name="ghost" play="loop" scale={2} />
+    <Stamp label="LOST IN SPACE" tone="accent" tilt={-3} />
+    <a href="/" class="btn-chrome px-3 py-1 font-pixel text-xs">← front door</a>
+  </div>
+
+  <ConstellationMap />
+</SectionLayout>

@@ -1,0 +1,21 @@
+---
+import SectionLayout from "../layouts/SectionLayout.astro";
+import ConstellationMap from "../components/site/ConstellationMap.astro";
+import MarginNote from "../components/site/MarginNote.astro";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+---
+
+<SectionLayout
+  title={`map · ${SITE.author.fullName}`}
+  description="Constellation map of every room on the site."
+  width="wide"
+>
+  <div class="relative">
+    <MarginNote side="right" top="0">
+      ← satellite dots = live entries in that room
+    </MarginNote>
+    <ConstellationMap />
+  </div>
+</SectionLayout>

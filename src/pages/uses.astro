@@ -1,0 +1,31 @@
+---
+import { getEntry, render } from "astro:content";
+import SectionLayout from "../layouts/SectionLayout.astro";
+import EmptyState from "../components/site/EmptyState.astro";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+
+const page = await getEntry("pages", "uses");
+const rendered = page ? await render(page) : null;
+---
+
+<SectionLayout
+  title={`uses · ${SITE.author.fullName}`}
+  description="Editor, OS, terminal, hardware and daily defaults."
+  updated={page?.data.updated}
+>
+  {
+    rendered ? (
+      <div class="prose prose-invert max-w-none prose-headings:font-pixel prose-headings:font-normal prose-headings:text-darkslate-50 prose-p:text-darkslate-100 prose-a:text-primary-500 prose-code:text-primary-300">
+        <rendered.Content />
+      </div>
+    ) : (
+      <EmptyState title="defaults not written down yet" sprite="cassette" todo="src/data/pages/uses.md">
+        <p class="m-0">
+          Hardware, editor, shell and daily tools go in <code>src/data/pages/uses.md</code>.
+        </p>
+      </EmptyState>
+    )
+  }
+</SectionLayout>

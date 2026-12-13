@@ -1,0 +1,68 @@
+---
+import { getCollection, render } from "astro:content";
+import SectionLayout from "../layouts/SectionLayout.astro";
+import EmptyState from "../components/site/EmptyState.astro";
+import MarginNote from "../components/site/MarginNote.astro";
+import { isoDate } from "../lib/dates";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+
+const entries = (await getCollection("now")).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+const [latest, ...archive] = entries;
+const latestRendered = latest ? await render(latest) : null;
+const archiveRendered = await Promise.all(
+  archive.map(async (e) => ({ entry: e, ...(await render(e)) })),
+);
+---
+
+<SectionLayout
+  title={`now · ${SITE.author.fullName}`}
+  description={`What ${SITE.author.shortName} is focused on right now.`}
+  updated={latest?.data.date}
+  meta={latest?.data.where ? [latest.data.where] : []}
+>
+  {
+    !latest || !latestRendered ? (
+      <EmptyState title="no /now entry yet" sprite="moon" todo="src/data/now/*.md">
+        <p class="m-0">
+          Dated monthly snapshots go in <code>src/data/now/</code>. Meanwhile, see{" "}
+          <a href="/work">selected work</a> or <a href="/links">links</a>.
+        </p>
+      </EmptyState>
+    ) : (
+      <div class="relative flex flex-col gap-12">
+        <MarginNote side="right" top="0">
+          ← inspired by nownownow.com
+        </MarginNote>
+
+        <article class="prose prose-invert max-w-none prose-headings:font-pixel prose-headings:font-normal prose-headings:text-darkslate-50 prose-p:text-darkslate-100 prose-a:text-primary-500">
+          <latestRendered.Content />
+        </article>
+
+        {archiveRendered.length > 0 && (
+          <section aria-labelledby="now-archive" class="flex flex-col gap-6 border-t border-darkslate-400/70 pt-8">
+            <h2 id="now-archive" class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
+              earlier snapshots
+            </h2>
+            <div class="flex flex-col gap-8">
+              {archiveRendered.map(({ entry, Content }) => (
+                <article class="border-l border-darkslate-400 pl-4">
+                  <p class="m-0 mb-2 font-pixel text-xs text-darkslate-300">
+                    {isoDate(entry.data.date)}
+                    {entry.data.where && ` · ${entry.data.where}`}
+                  </p>
+                  <div class="prose prose-sm prose-invert max-w-none prose-p:text-darkslate-200 prose-a:text-primary-500">
+                    <Content />
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    )
+  }
+</SectionLayout>

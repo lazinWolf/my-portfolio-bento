@@ -1,46 +1,117 @@
 ---
-import Card from "./Card/index.astro";
+import { getCollection } from "astro:content";
 import PixelSprite from "./PixelSprite.astro";
 
 interface Props {
   class?: string;
-  colSpan?: string;
-  rowSpan?: string;
 }
-const { class: className, colSpan, rowSpan } = Astro.props;
+const { class: className } = Astro.props;
 
-/* TODO(owner): replace placeholders with your real music and interests. */
-const NOW_PLAYING = { track: "Track name", artist: "Artist (TODO)" };
-const INTERESTS = ["Music", "Late-night builds", "Pixel art", "Horror films"];
+const shelves = (await getCollection("shelves"))
+  .filter((s) => !s.data.draft)
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 4);
+
+const FALLBACK_INTERESTS = ["Music", "Late-night builds", "Pixel art", "Horror films"];
 ---
 
-<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-5">
-  <div class="flex flex-col gap-4 h-full justify-between">
-    <div class="flex items-baseline justify-between">
-      <h2 class="m-0 font-pixel text-xl">Off the clock</h2>
-      <span class="font-pixel text-3xs text-darkslate-300 uppercase tracking-widest">lo-fi</span>
+<section
+  class:list={[
+    "flex flex-col justify-between gap-3 border-t border-darkslate-400/70 px-2 py-4 min-w-0",
+    className,
+  ]}
+>
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <PixelSprite name="rose" play="hover" scale={2} label="beyond code" />
+      <h2 class="m-0 font-pixel text-lg">
+        <a href="/beyond" class="text-darkslate-50 hover:text-primary-500">beyond code</a>
+      </h2>
     </div>
-    <div class="flex items-center gap-4 border border-dashed border-darkslate-400 rounded p-3">
-      <PixelSprite name="cassette" play="hover" scale={3} label="cassette" />
-      <div class="min-w-0 flex-1">
-        <p class="m-0 font-pixel text-3xs uppercase tracking-widest text-darkslate-300">
-          on rotation
-        </p>
-        <p class="m-0 font-pixel text-sm text-darkslate-50 truncate">
-          {NOW_PLAYING.track}
-        </p>
-        <p class="m-0 text-xs text-darkslate-300 truncate">{NOW_PLAYING.artist}</p>
-      </div>
-      <PixelSprite name="notes" play="loop" scale={2} />
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        data-tape-toggle
+        aria-pressed="false"
+        title="Play opt-in lo-fi cassette loop"
+        class="flex items-center gap-1.5 border border-darkslate-400 bg-darkslate-600/70 px-2 py-0.5 font-pixel text-3xs text-darkslate-200 hover:border-primary-500 hover:text-primary-500 cursor-pointer"
+      >
+        <span data-tape-sprite>
+          <PixelSprite name="cassette" play="hover" scale={1} />
+        </span>
+        <span data-tape-label>play tape</span>
+      </button>
+      <a href="/beyond" class="font-pixel text-3xs text-darkslate-300 hover:text-primary-500">
+        shelves →
+      </a>
     </div>
-    <ul class="list-none m-0 p-0 flex flex-wrap gap-1.5">
-      {
-        INTERESTS.map((i) => (
-          <li class="text-2xs px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100">
-            {i}
-          </li>
-        ))
-      }
-    </ul>
   </div>
-</Card>
+
+  {
+    shelves.length > 0 ? (
+      <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
+        {shelves.map((s) => (
+          <li>
+            <a
+              href={`/beyond/${s.id}`}
+              class="group flex items-center gap-2.5 border border-darkslate-400/70 px-2.5 py-2 hover:border-primary-500 transition-colors"
+            >
+              {s.data.sprite && <PixelSprite name={s.data.sprite} play="hover" scale={2} />}
+              <span class="min-w-0">
+                <span class="block truncate font-pixel text-xs text-darkslate-50 group-hover:text-primary-500">
+                  {s.data.title.toLowerCase()}
+                </span>
+                <span class="block truncate text-3xs text-darkslate-300">
+                  {s.data.blurb}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center gap-3 border border-dashed border-darkslate-400/70 px-3 py-2.5">
+          <PixelSprite name="cassette" play="hover" scale={2} label="cassette" />
+          <p class="m-0 text-xs text-darkslate-200">
+            Off-the-clock shelves: music, films, sketches, and things that keep me sane.
+          </p>
+          <PixelSprite name="notes" play="loop" scale={2} />
+        </div>
+        <ul class="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 font-pixel text-2xs text-darkslate-300">
+          {FALLBACK_INTERESTS.map((i) => (
+            <li>· {i.toLowerCase()}</li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</section>
+
+<script>
+  import { isCassettePlaying, startCassetteLoop, stopCassetteLoop } from "../lib/sound";
+
+  function initTape() {
+    const btn = document.querySelector<HTMLButtonElement>("[data-tape-toggle]");
+    const label = btn?.querySelector<HTMLElement>("[data-tape-label]");
+    if (!btn || !label) return;
+
+    const sync = () => {
+      const playing = isCassettePlaying();
+      btn.setAttribute("aria-pressed", String(playing));
+      btn.classList.toggle("border-primary-500", playing);
+      btn.classList.toggle("text-primary-500", playing);
+      label.textContent = playing ? "stop tape" : "play tape";
+    };
+
+    btn.addEventListener("click", () => {
+      if (isCassettePlaying()) stopCassetteLoop();
+      else startCassetteLoop();
+      sync();
+    });
+
+    sync();
+  }
+
+  document.addEventListener("astro:page-load", initTape);
+</script>

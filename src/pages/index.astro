@@ -11,20 +11,22 @@ import WritingCard from "../components/WritingCard.astro";
 import InterestsCard from "../components/InterestsCard.astro";
 import ThemeChangeCard from "../components/ThemeChangeCard.astro";
 import FooterCard from "../components/FooterCard.astro";
+import SiteIndex from "../components/site/SiteIndex.astro";
+import MarginNote from "../components/site/MarginNote.astro";
 import { SITE } from "../site-config";
 
 export const prerender = true;
 
 /*
  * Explicit placement on lg (4 cols x 8 rows). Removing a tile leaves a hole
- * instead of reflowing the others. md = 2 cols, flowing in DOM order, which
- * is also the mobile order: intro, links/resume, now, works, location, rest.
+ * instead of reflowing the others. Not everything is a card: ambient/status
+ * tiles (Now, Stack, Beyond, Footer) sit bare on the cosmic black.
  *
  *  c1   c2   c3      c4
  *  INTRO 2x3 LINKS   NOW        r1
  *            1x3     LOCATION   r2-3 (1x2)
- *  WORKS 2x3 STACK   WRITING    r4-6
- *  INTERESTS PLAY    GUESTBOOK  r7
+ *  WORKS 2x3 STACK   LOG        r4-6
+ *  BEYOND    PLAY    GUESTBOOK  r7
  *  2x2       MOOD    FOOTER     r8
  */
 const P = {
@@ -41,7 +43,6 @@ const P = {
   mood: "md:col-span-1 lg:col-start-3 lg:row-start-8 lg:row-span-1",
   footer: "md:col-span-1 lg:col-start-4 lg:row-start-8 lg:row-span-1",
 };
-// UnoCSS needs complete class strings; split here for the Card colSpan prop.
 const span = (s: string) => s.split(" ").filter((c) => /col-span/.test(c)).join(" ");
 const rest = (s: string) => s.split(" ").filter((c) => !/^(md|lg):col-span/.test(c)).join(" ");
 const cols = (s: string) => span(s) || "md:col-span-1";
@@ -66,16 +67,20 @@ const place = (key: keyof typeof P) => ({
   title={`${SITE.author.fullName} - ${SITE.author.jobTitle}`}
 >
   <main
-    class="text-darkslate-50 m-auto p-2 grid gap-3 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:grid-cols-2 md:auto-rows-[minmax(8rem,auto)] md:p-6 lg:gap-4 lg:h-[max(100dvh,720px)] lg:grid-cols-4 lg:grid-rows-8 lg:auto-rows-fr"
+    class="text-darkslate-50 m-auto p-2 grid gap-3 max-w-6xl overflow-x-clip relative w-full sm:p-4 md:grid-cols-2 md:auto-rows-[minmax(8rem,auto)] md:p-6 lg:gap-4 lg:h-[max(100dvh,720px)] lg:grid-cols-4 lg:grid-rows-8 lg:auto-rows-fr"
   >
+    <MarginNote side="right" top="1.5rem">
+      ← <kbd class="border border-darkslate-400 px-1 text-darkslate-100">⌘K</kbd> jump · <kbd class="border border-darkslate-400 px-1 text-darkslate-100">m</kbd> index
+    </MarginNote>
+
     <IntroCard {...place("intro")} />
     <LinksCard {...place("links")} />
-    <Now {...place("now")} />
+    <Now class={P.now} />
     <WorksCard {...place("works")} />
     <LocationCard {...place("location")} />
-    <AboutMe {...place("about")} />
+    <AboutMe class={P.about} />
     <WritingCard {...place("writing")} />
-    <InterestsCard {...place("interests")} />
+    <InterestsCard class={P.interests} />
     <Card href="/playground" {...place("playground")}>
       <div slot="background" class="absolute inset-0 -z-10 overflow-hidden">
         <div id="playground-grid" class="absolute inset-0"></div>
@@ -99,6 +104,8 @@ const place = (key: keyof typeof P) => ({
     <div class:list={["min-w-0", P.mood]}>
       <ThemeChangeCard />
     </div>
-    <FooterCard {...place("footer")} />
+    <FooterCard class={P.footer} />
   </main>
+
+  <SiteIndex />
 </Layout>

@@ -1,0 +1,176 @@
+---
+import { getCollection } from "astro:content";
+import SectionLayout from "../../layouts/SectionLayout.astro";
+import EmptyState from "../../components/site/EmptyState.astro";
+import MarginNote from "../../components/site/MarginNote.astro";
+import Stamp from "../../components/site/Stamp.astro";
+import { period } from "../../lib/dates";
+import { SITE } from "../../site-config";
+
+export const prerender = true;
+
+const entries = (await getCollection("work"))
+  .filter((e) => !e.data.draft)
+  .sort(
+    (a, b) =>
+      Number(b.data.featured) - Number(a.data.featured) ||
+      (a.data.order ?? Infinity) - (b.data.order ?? Infinity) ||
+      b.data.start.valueOf() - a.data.start.valueOf(),
+  );
+
+const kinds = [...new Set(entries.map((e) => e.data.kind))];
+
+const statusTone = (status: string) =>
+  status === "shipped" ? "ink" : status === "wip" ? "accent" : "dim";
+---
+
+<SectionLayout
+  title={`work · ${SITE.author.fullName}`}
+  description="Case files: projects, hackathons, open source, research and internships."
+  meta={entries.length ? [`${entries.length} case files`] : ["0 entries yet"]}
+>
+  {
+    entries.length === 0 ? (
+      <EmptyState title="no case files yet" sprite="skull" todo="src/data/work/*.md">
+        <p class="m-0">
+          Case files will live here — problem, constraints, trade-offs, what broke, and what I'd
+          change. Meanwhile, check{" "}
+          <a href={SITE.links.github} target="_blank" rel="me noopener">
+            GitHub
+          </a>{" "}
+          or grab my <a href={SITE.links.resume}>résumé</a>.
+        </p>
+      </EmptyState>
+    ) : (
+      <div class="relative flex flex-col gap-8">
+        <MarginNote side="right" top="0.25rem">
+          ← case files: problem, trade-offs, what broke
+        </MarginNote>
+
+        {kinds.length > 1 && (
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by kind">
+            <button
+              type="button"
+              data-work-filter="all"
+              aria-pressed="true"
+              class="work-filter font-pixel border border-primary-500 bg-darkslate-500 px-2.5 py-1 text-2xs uppercase tracking-wider text-primary-500"
+            >
+              all ({entries.length})
+            </button>
+            {kinds.map((k) => (
+              <button
+                type="button"
+                data-work-filter={k}
+                aria-pressed="false"
+                class="work-filter font-pixel border border-darkslate-400 bg-darkslate-500 px-2.5 py-1 text-2xs uppercase tracking-wider text-darkslate-300 hover:border-primary-500 hover:text-darkslate-100"
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <ul class="m-0 list-none divide-y divide-darkslate-400/70 border-y border-darkslate-400/70 p-0">
+          {entries.map((entry) => {
+            const d = entry.data;
+            const span = period(d.start, d.end, d.status === "wip");
+            return (
+              <li data-work-kind={d.kind} class="py-6 first:pt-5 last:pb-5">
+                <article class="flex flex-col gap-3">
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <h2 class="m-0 font-pixel text-xl">
+                        <a href={`/work/${entry.id}`} class="text-darkslate-50 hover:text-primary-500">
+                          {d.title}
+                        </a>
+                      </h2>
+                      <Stamp label={d.status} tone={statusTone(d.status)} tilt={-2} />
+                    </div>
+                    <p class="m-0 font-pixel text-2xs text-darkslate-300">
+                      {[d.kind, d.org, span].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+
+                  <p class="m-0 text-sm text-darkslate-100">{d.summary}</p>
+
+                  {d.outcome && (
+                    <p class="m-0 border-l-2 border-primary-500/70 pl-3 text-xs text-darkslate-200">
+                      <span class="font-pixel text-3xs uppercase tracking-wider text-primary-500">
+                        outcome ·{" "}
+                      </span>
+                      {d.outcome}
+                    </p>
+                  )}
+
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    {d.stack.length > 0 && (
+                      <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                        {d.stack.map((tech) => (
+                          <li class="border border-darkslate-400 px-2 py-0.5 font-pixel text-3xs text-darkslate-200">
+                            {tech}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div class="flex flex-wrap items-center gap-3 font-pixel text-xs">
+                      <a href={`/work/${entry.id}`} class="text-darkslate-100 hover:text-primary-500">
+                        read case file →
+                      </a>
+                      {d.links.repo && (
+                        <a
+                          href={d.links.repo}
+                          target="_blank"
+                          rel="noopener"
+                          class="text-darkslate-300 hover:text-primary-500"
+                        >
+                          repo ↗
+                        </a>
+                      )}
+                      {d.links.demo && (
+                        <a
+                          href={d.links.demo}
+                          target="_blank"
+                          rel="noopener"
+                          class="text-darkslate-300 hover:text-primary-500"
+                        >
+                          demo ↗
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    )
+  }
+</SectionLayout>
+
+<script>
+  function initWorkFilter() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>("[data-work-filter]");
+    const items = document.querySelectorAll<HTMLLIElement>("[data-work-kind]");
+    if (!buttons.length) return;
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.workFilter ?? "all";
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.setAttribute("aria-pressed", String(active));
+          b.classList.toggle("border-primary-500", active);
+          b.classList.toggle("text-primary-500", active);
+          b.classList.toggle("border-darkslate-400", !active);
+          b.classList.toggle("text-darkslate-300", !active);
+        });
+        items.forEach((li) => {
+          const match = target === "all" || li.dataset.workKind === target;
+          li.hidden = !match;
+        });
+      });
+    });
+  }
+  document.addEventListener("astro:page-load", initWorkFilter);
+</script>

@@ -1,0 +1,36 @@
+---
+/*
+ * A pixel "rubber stamp" for state: SHIPPED, WIP, 48H, SEEDLING…
+ * Slightly rotated, outlined, never filled. Budget: one per item.
+ */
+interface Props {
+  label: string;
+  tone?: "ink" | "accent" | "dim";
+  /** Degrees. Kept small; 0 for dense lists. */
+  tilt?: number;
+  class?: string;
+}
+const { label, tone = "ink", tilt = -3, class: className } = Astro.props;
+const color = {
+  ink: "text-darkslate-100 border-darkslate-100/70",
+  accent: "text-primary-500 border-primary-500/80",
+  dim: "text-darkslate-300 border-darkslate-300/60",
+}[tone];
+---
+
+<span
+  class:list={[
+    "stamp inline-block select-none whitespace-nowrap border px-1.5 py-px font-pixel text-3xs uppercase tracking-widest",
+    color,
+    className,
+  ]}
+  style={`--tilt:${tilt}deg`}
+>
+  {label}
+</span>
+
+<style>
+  .stamp {
+    transform: rotate(var(--tilt));
+  }
+</style>

@@ -69,3 +69,35 @@ export const HEARTBEAT: Tone[] = [0, 0.18].map((at) => ({
 export const CARD_HOVER: Tone[] = [
   { freq: 1100, to: 500, peak: 0.12, decay: 0.018 },
 ];
+
+/* Opt-in lo-fi cassette arpeggio loop (D minor 9 pentatonic). */
+const TAPE_NOTES = [293.66, 349.23, 440, 523.25, 659.25, 523.25, 440, 329.63];
+let tapeTimer: number | null = null;
+let tapeStep = 0;
+
+export function isCassettePlaying(): boolean {
+  return tapeTimer !== null;
+}
+
+export function startCassetteLoop() {
+  if (tapeTimer !== null) return;
+  const tick = () => {
+    const freq = TAPE_NOTES[tapeStep % TAPE_NOTES.length];
+    const bass = TAPE_NOTES[0] / 2;
+    try {
+      voice({ freq, type: "triangle", peak: 0.045, attack: 0.02, decay: 0.42 });
+      if (tapeStep % 4 === 0) {
+        voice({ freq: bass, type: "sine", peak: 0.055, attack: 0.03, decay: 0.9 });
+      }
+    } catch {}
+    tapeStep++;
+  };
+  tick();
+  tapeTimer = window.setInterval(tick, 420);
+}
+
+export function stopCassetteLoop() {
+  if (tapeTimer === null) return;
+  window.clearInterval(tapeTimer);
+  tapeTimer = null;
+}

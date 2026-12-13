@@ -1,0 +1,28 @@
+---
+/*
+ * Honest empty state: says what will live here and where to look meanwhile.
+ * Never fake content. `todo` is an HTML comment for the owner (where to add
+ * files), not shown to visitors.
+ */
+import PixelSprite from "../PixelSprite.astro";
+import type { SpriteName } from "../../lib/pixel-sprites";
+
+interface Props {
+  title?: string;
+  sprite?: SpriteName;
+  /** Where the owner adds content, e.g. "src/data/notes/*.md". */
+  todo?: string;
+}
+const { title = "nothing here yet", sprite = "ghost", todo } = Astro.props;
+---
+
+<div
+  class="flex flex-col items-start gap-3 border border-dashed border-darkslate-400 p-6 sm:p-8"
+>
+  <PixelSprite name={sprite} scale={3} play="loop" />
+  <p class="m-0 font-pixel text-base text-darkslate-50">{title}</p>
+  <div class="m-0 text-sm text-darkslate-300 [&_a]:text-darkslate-100 [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-primary-500">
+    <slot />
+  </div>
+  {todo && <Fragment set:html={`<!-- TODO: add content in ${todo} -->`} />}
+</div>

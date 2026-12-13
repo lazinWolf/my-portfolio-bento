@@ -1,0 +1,51 @@
+---
+/*
+ * A small, dim, handwritten-feeling aside that lives in the page margin on
+ * wide screens (like a note scribbled next to a notebook entry) and falls
+ * back to an inline aside on narrow ones. Budget: one per screen. Never on
+ * the hire lane.
+ *
+ *   <MarginNote side="left">← built this at 3am</MarginNote>
+ *
+ * The parent must be `position: relative`.
+ */
+interface Props {
+  side?: "left" | "right";
+  /** Offset from the top of the parent, any CSS length. */
+  top?: string;
+  class?: string;
+}
+const { side = "right", top = "0", class: className } = Astro.props;
+---
+
+<aside
+  class:list={["margin-note font-pixel text-2xs leading-snug text-darkslate-300", side, className]}
+  style={`--top:${top}`}
+>
+  <slot />
+</aside>
+
+<style>
+  .margin-note {
+    margin: 0.5rem 0;
+    max-width: 16rem;
+    opacity: 0.85;
+  }
+  @media (min-width: 1280px) {
+    .margin-note {
+      position: absolute;
+      top: var(--top);
+      width: 11rem;
+      margin: 0;
+      transform: rotate(-1.5deg);
+    }
+    .margin-note.right {
+      left: calc(100% + 2.5rem);
+    }
+    .margin-note.left {
+      right: calc(100% + 2.5rem);
+      text-align: right;
+      transform: rotate(1.5deg);
+    }
+  }
+</style>

@@ -1,0 +1,72 @@
+---
+/*
+ * Shell for every inner page: header with breadcrumb + index menu, a page
+ * heading block (title, blurb, dated meta line), the content, and the footer.
+ * Sections are independent pages; this only keeps them consistent.
+ */
+import BasicLayout from "./BasicLayout.astro";
+import SiteHeader from "../components/site/SiteHeader.astro";
+import SiteFooter from "../components/site/SiteFooter.astro";
+import { sectionFor } from "../lib/sections";
+import { isoDate } from "../lib/dates";
+
+interface Props {
+  /** <title>; defaults to "heading · Name" via the caller. */
+  title: string;
+  description: string;
+  /** Page heading. Defaults to the section label. */
+  heading?: string;
+  /** One line under the heading. Defaults to the section blurb. */
+  intro?: string;
+  /** Shown as "updated yyyy-mm-dd" in the meta line. */
+  updated?: Date;
+  /** Extra meta items, e.g. "3 entries". */
+  meta?: string[];
+  width?: "prose" | "wide";
+  page?: "blog" | "work";
+  pubDate?: string;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  heading,
+  intro,
+  updated,
+  meta = [],
+  width = "prose",
+  page,
+  pubDate,
+  noindex,
+} = Astro.props;
+const section = sectionFor(Astro.url.pathname);
+const h1 = heading ?? section?.label ?? title;
+const lead = intro ?? section?.blurb;
+const metaLine = [...meta, updated ? `updated ${isoDate(updated)}` : undefined].filter(Boolean);
+---
+
+<BasicLayout title={title} description={description} page={page} pubDate={pubDate} noindex={noindex}>
+  <div class="flex min-h-dvh w-full flex-col">
+    <SiteHeader />
+    <main
+      class:list={[
+        "mx-auto w-full flex-1 px-4 pt-12 text-darkslate-50 sm:px-6 md:pt-16",
+        width === "wide" ? "max-w-5xl" : "max-w-3xl",
+      ]}
+    >
+      <div class="mb-10 flex flex-col gap-3 md:mb-14">
+        <h1 class="m-0 font-pixel text-3xl leading-tight md:text-4xl">{h1}</h1>
+        {lead && <p class="m-0 max-w-prose text-darkslate-200">{lead}</p>}
+        {
+          metaLine.length > 0 && (
+            <p class="m-0 font-pixel text-2xs text-darkslate-300">{metaLine.join(" · ")}</p>
+          )
+        }
+        <slot name="lead" />
+      </div>
+      <slot />
+    </main>
+    <SiteFooter />
+  </div>
+</BasicLayout>

@@ -1,0 +1,143 @@
+---
+import { getCollection } from "astro:content";
+import SectionLayout from "../layouts/SectionLayout.astro";
+import EmptyState from "../components/site/EmptyState.astro";
+import Stamp from "../components/site/Stamp.astro";
+import MarginNote from "../components/site/MarginNote.astro";
+import { isoDate } from "../lib/dates";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+
+const notes = (await getCollection("notes"))
+  .filter((n) => !n.data.draft)
+  .map((n) => ({
+    id: n.id,
+    title: n.data.title,
+    type: n.data.type,
+    stage: n.data.stage,
+    date: n.data.tended ?? n.data.planted,
+    planted: n.data.planted,
+    tags: n.data.tags,
+    href: `/log/${n.id}`,
+  }));
+
+const posts = (await getCollection("blog")).map((p) => ({
+  id: p.id,
+  title: p.data.title ?? p.id,
+  type: "post" as const,
+  stage: undefined,
+  date: p.data.pubDate ?? new Date(0),
+  planted: undefined,
+  tags: p.data.categories ?? [],
+  href: `/blog/${p.id}`,
+}));
+
+const stream = [...notes, ...posts].sort(
+  (a, b) => b.date.valueOf() - a.date.valueOf(),
+);
+const types = [...new Set(stream.map((i) => i.type))];
+---
+
+<SectionLayout
+  title={`log · ${SITE.author.fullName}`}
+  description="Notes, TILs, project updates and longer posts in one chronological stream."
+  meta={stream.length ? [`${stream.length} entries`] : ["0 entries yet"]}
+>
+  {
+    stream.length === 0 ? (
+      <EmptyState title="the log is quiet" sprite="candle" todo="src/data/notes/*.md">
+        <p class="m-0">
+          Short notes and TILs go in <code>src/data/notes/</code>; longer posts in{" "}
+          <code>src/data/blog/</code>. Meanwhile, see{" "}
+          <a href={SITE.links.medium} target="_blank" rel="me noopener">
+            Medium
+          </a>
+          .
+        </p>
+      </EmptyState>
+    ) : (
+      <div class="relative flex flex-col gap-8">
+        <MarginNote side="right" top="0">
+          ← seedlings, TILs &amp; finished posts mixed together
+        </MarginNote>
+
+        {types.length > 1 && (
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Filter log by type">
+            <button
+              type="button"
+              data-log-filter="all"
+              aria-pressed="true"
+              class="font-pixel border border-primary-500 bg-darkslate-500 px-2.5 py-1 text-2xs uppercase tracking-wider text-primary-500"
+            >
+              all ({stream.length})
+            </button>
+            {types.map((t) => (
+              <button
+                type="button"
+                data-log-filter={t}
+                aria-pressed="false"
+                class="font-pixel border border-darkslate-400 bg-darkslate-500 px-2.5 py-1 text-2xs uppercase tracking-wider text-darkslate-300 hover:border-primary-500 hover:text-darkslate-100"
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <ul class="m-0 list-none divide-y divide-darkslate-400/70 border-y border-darkslate-400/70 p-0">
+          {stream.map((item) => (
+            <li data-log-type={item.type} class="py-4">
+              <a
+                href={item.href}
+                class="group flex flex-wrap items-baseline justify-between gap-2 hover:text-primary-500"
+              >
+                <span class="flex min-w-0 flex-wrap items-center gap-2">
+                  <Stamp label={item.type} tone={item.type === "post" ? "ink" : "dim"} tilt={0} />
+                  {item.stage && <Stamp label={item.stage} tone="accent" tilt={0} />}
+                  <span class="font-pixel text-base text-darkslate-50 group-hover:text-primary-500">
+                    {item.title}
+                  </span>
+                </span>
+                <span class="font-pixel text-2xs text-darkslate-300">
+                  {item.date.valueOf() > 0 ? isoDate(item.date) : ""}
+                </span>
+              </a>
+              {item.tags.length > 0 && (
+                <p class="m-0 mt-1.5 font-pixel text-3xs text-darkslate-300">
+                  {item.tags.map((t) => `#${t}`).join(" ")}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</SectionLayout>
+
+<script>
+  function initLogFilter() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>("[data-log-filter]");
+    const items = document.querySelectorAll<HTMLLIElement>("[data-log-type]");
+    if (!buttons.length) return;
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.logFilter ?? "all";
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.setAttribute("aria-pressed", String(active));
+          b.classList.toggle("border-primary-500", active);
+          b.classList.toggle("text-primary-500", active);
+          b.classList.toggle("border-darkslate-400", !active);
+          b.classList.toggle("text-darkslate-300", !active);
+        });
+        items.forEach((li) => {
+          li.hidden = target !== "all" && li.dataset.logType !== target;
+        });
+      });
+    });
+  }
+  document.addEventListener("astro:page-load", initLogFilter);
+</script>

@@ -1,0 +1,106 @@
+---
+import { getCollection, render } from "astro:content";
+import { Image } from "astro:assets";
+import SectionLayout from "../../layouts/SectionLayout.astro";
+import PixelSprite from "../../components/PixelSprite.astro";
+import Stamp from "../../components/site/Stamp.astro";
+import { isoDate } from "../../lib/dates";
+import { SITE } from "../../site-config";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const shelves = (await getCollection("shelves")).filter((s) => !s.data.draft);
+  return shelves.map((shelf) => ({
+    params: { id: shelf.id },
+    props: { shelf },
+  }));
+}
+
+const { shelf } = Astro.props;
+const { Content } = await render(shelf);
+const d = shelf.data;
+---
+
+<SectionLayout
+  title={`${d.title.toLowerCase()} · beyond code · ${SITE.author.fullName}`}
+  description={d.blurb}
+  heading={d.title.toLowerCase()}
+  intro={d.blurb}
+  updated={d.updated}
+  meta={d.items.length ? [`${d.items.length} items`] : []}
+>
+  <div slot="lead" class="flex items-center gap-3 pt-1">
+    {d.sprite && <PixelSprite name={d.sprite} play="loop" scale={2} />}
+  </div>
+
+  <div class="flex flex-col gap-10">
+    {
+      shelf.body?.trim() && (
+        <div class="prose prose-invert max-w-none prose-headings:font-pixel prose-headings:font-normal prose-headings:text-darkslate-50 prose-p:text-darkslate-100 prose-a:text-primary-500">
+          <Content />
+        </div>
+      )
+    }
+
+    {
+      d.items.length > 0 && (
+        <ul
+          class:list={[
+            "m-0 list-none p-0",
+            d.layout === "grid"
+              ? "grid gap-4 sm:grid-cols-2"
+              : "divide-y divide-darkslate-400/70 border-y border-darkslate-400/70",
+          ]}
+        >
+          {d.items.map((item) => (
+            <li
+              class:list={[
+                d.layout === "grid"
+                  ? "border border-darkslate-400 bg-darkslate-500 p-4 flex flex-col gap-2"
+                  : "py-4 flex flex-col gap-1.5",
+              ]}
+            >
+              {item.image && (
+                <Image
+                  src={item.image}
+                  alt={item.title}
+                  class="mb-2 h-40 w-full object-cover border border-darkslate-400"
+                />
+              )}
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-pixel text-sm text-darkslate-50">
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener"
+                        class="hover:text-primary-500"
+                      >
+                        {item.title} ↗
+                      </a>
+                    ) : (
+                      item.title
+                    )}
+                  </span>
+                  {item.state && <Stamp label={item.state} tone="dim" tilt={0} />}
+                </div>
+                {item.date && (
+                  <time class="font-pixel text-3xs text-darkslate-300">
+                    {isoDate(item.date)}
+                  </time>
+                )}
+              </div>
+              {item.note && <p class="m-0 text-xs text-darkslate-200">{item.note}</p>}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    <div class="border-t border-darkslate-400/70 pt-6 font-pixel text-xs">
+      <a href="/beyond" class="text-darkslate-200 hover:text-primary-500">← all shelves</a>
+    </div>
+  </div>
+</SectionLayout>

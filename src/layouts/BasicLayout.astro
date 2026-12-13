@@ -6,6 +6,8 @@ import { Font } from "astro:assets";
 import { SITE } from "../site-config";
 import CosmicBackdrop from "../components/CosmicBackdrop.astro";
 import GridTransition from "../components/GridTransition.astro";
+import CommandPalette from "../components/site/CommandPalette.astro";
+import SummonLayer from "../components/site/SummonLayer.astro";
 
 interface Props {
   title: string;
@@ -177,11 +179,14 @@ const schema =
       try {
         var m = localStorage.getItem("mood");
         if (m && m !== "bone") document.body.classList.add("mood-" + m);
+        if (localStorage.getItem("candleLit") === "true") document.body.classList.add("candle-lit");
       } catch {}
     </script>
     <CosmicBackdrop />
     <GridTransition />
     <slot />
+    <CommandPalette />
+    <SummonLayer />
     {
       !hideSoundToggle && (
         <div class="fixed bottom-4 right-4 md:bottom-6 z-50">

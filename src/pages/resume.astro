@@ -1,0 +1,151 @@
+---
+import { getCollection } from "astro:content";
+import SectionLayout from "../layouts/SectionLayout.astro";
+import Stamp from "../components/site/Stamp.astro";
+import { period } from "../lib/dates";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+
+const work = (await getCollection("work"))
+  .filter((e) => !e.data.draft)
+  .sort(
+    (a, b) =>
+      Number(b.data.featured) - Number(a.data.featured) ||
+      (a.data.order ?? Infinity) - (b.data.order ?? Infinity) ||
+      b.data.start.valueOf() - a.data.start.valueOf(),
+  )
+  .slice(0, 5);
+
+const timeline = (await getCollection("timeline")).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const nowEntry = (await getCollection("now")).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+)[0];
+
+const stackSet = [...new Set(work.flatMap((w) => w.data.stack))];
+---
+
+<SectionLayout
+  title={`résumé · ${SITE.author.fullName}`}
+  description={`One-page printable CV for ${SITE.author.fullName}, generated from the site's live data.`}
+  heading={SITE.author.fullName}
+  intro={`${SITE.author.jobTitle} · ${SITE.location.countryName}`}
+  updated={nowEntry?.data.date}
+>
+  <div slot="lead" data-no-print class="flex flex-wrap items-center gap-3 pt-1">
+    <button type="button" data-print-cv class="btn-chrome px-3 py-1.5 font-pixel text-xs cursor-pointer">
+      print / save pdf
+    </button>
+    <a href={SITE.links.resume} class="font-pixel text-xs text-darkslate-300 hover:text-primary-500">
+      static pdf ({SITE.links.resume}) →
+    </a>
+  </div>
+
+  <article class="print-sheet flex flex-col gap-8">
+    <section class="flex flex-wrap gap-x-6 gap-y-1 border-y border-darkslate-400/70 py-3 font-pixel text-xs text-darkslate-200">
+      <a href={`mailto:${SITE.links.email}`} class="hover:text-primary-500">{SITE.links.email}</a>
+      <a href={SITE.links.github} target="_blank" rel="me noopener" class="hover:text-primary-500">
+        github/lazinWolf
+      </a>
+      <a href={SITE.links.linkedin} target="_blank" rel="me noopener" class="hover:text-primary-500">
+        linkedin/dividh-vijay
+      </a>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">summary</h2>
+      <p class="m-0 text-sm text-darkslate-100">{SITE.author.tagline}</p>
+    </section>
+
+    {
+      timeline.length > 0 && (
+        <section class="flex flex-col gap-3">
+          <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
+            education &amp; milestones
+          </h2>
+          <ul class="m-0 list-none divide-y divide-darkslate-400/50 p-0">
+            {timeline.map((t) => (
+              <li class="py-2.5 flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span class="font-pixel text-sm text-darkslate-50">{t.data.title}</span>
+                  {t.data.org && <span class="text-xs text-darkslate-200"> · {t.data.org}</span>}
+                  {t.data.note && <p class="m-0 mt-0.5 text-xs text-darkslate-300">{t.data.note}</p>}
+                </div>
+                <span class="font-pixel text-2xs text-darkslate-300">
+                  {period(t.data.date, t.data.end)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section class="flex flex-col gap-4">
+      <div class="flex items-baseline justify-between">
+        <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
+          selected work &amp; proof
+        </h2>
+        <a data-no-print href="/work" class="font-pixel text-2xs text-darkslate-300 hover:text-primary-500">
+          full case files →
+        </a>
+      </div>
+      {
+        work.length === 0 ? (
+          <p class="m-0 text-xs text-darkslate-300">
+            Add case files in <code>src/data/work/</code> to populate this CV automatically.
+          </p>
+        ) : (
+          <ul class="m-0 list-none flex flex-col gap-4 p-0">
+            {work.map((w) => (
+              <li class="border-l-2 border-darkslate-400 pl-3.5 flex flex-col gap-1">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <a href={`/work/${w.id}`} class="font-pixel text-base text-darkslate-50 hover:text-primary-500">
+                      {w.data.title}
+                    </a>
+                    <Stamp label={w.data.kind} tone="dim" tilt={0} />
+                  </div>
+                  <span class="font-pixel text-2xs text-darkslate-300">
+                    {period(w.data.start, w.data.end, w.data.status === "wip")}
+                  </span>
+                </div>
+                <p class="m-0 text-xs text-darkslate-200">{w.data.summary}</p>
+                {w.data.outcome && (
+                  <p class="m-0 text-xs text-darkslate-100">Outcome: {w.data.outcome}</p>
+                )}
+                {w.data.stack.length > 0 && (
+                  <p class="m-0 font-pixel text-3xs text-darkslate-300">
+                    {w.data.stack.join(" · ")}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+
+    {
+      stackSet.length > 0 && (
+        <section class="flex flex-col gap-2">
+          <h2 class="m-0 font-pixel text-sm uppercase tracking-widest text-darkslate-300">
+            verified stack (from case files)
+          </h2>
+          <p class="m-0 font-pixel text-xs text-darkslate-100">{stackSet.join(" · ")}</p>
+        </section>
+      )
+    }
+  </article>
+</SectionLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    document.querySelector("[data-print-cv]")?.addEventListener("click", () => {
+      window.print();
+    });
+  });
+</script>

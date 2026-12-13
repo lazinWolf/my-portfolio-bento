@@ -1,34 +1,39 @@
 ---
-import Card from "./Card/index.astro";
+import { getCollection } from "astro:content";
 import Pulse from "./Pulse.astro";
+import { isoDate } from "../lib/dates";
 
 interface Props {
   class?: string;
-  colSpan?: string;
-  rowSpan?: string;
 }
-const { class: className, colSpan, rowSpan } = Astro.props;
+const { class: className } = Astro.props;
 
-/* Update this whenever the status text changes. */
-const LAST_UPDATED = "2026-12-07";
-const updated = new Date(`${LAST_UPDATED}T00:00:00Z`).toLocaleDateString(
-  "en-US",
-  { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" },
+const entries = (await getCollection("now")).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
 );
+const latest = entries[0];
+
+const LAST_UPDATED = latest ? isoDate(latest.data.date) : "2026-12-07";
+const statusText = latest?.body?.split("\n").find((l) => l.trim() && !l.startsWith("#"))?.trim() ??
+  "Open to work: looking for internships with PPO, or full-time roles.";
 ---
 
-<Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-4" centerY>
-  <div class="flex flex-col gap-2">
-    <div class="flex justify-between items-center w-full">
-      <h2 class="m-0 font-pixel text-lg flex items-center gap-2">
-        <Pulse /> Now
-      </h2>
-      <time class="text-3xs text-darkslate-300" datetime={LAST_UPDATED}
-        >{updated}</time
-      >
-    </div>
-    <p class="m-0 text-xs text-darkslate-100">
-      Open to work: looking for internships with PPO, or full-time roles.
-    </p>
+<section
+  class:list={[
+    "flex flex-col justify-center gap-2 border-t border-darkslate-400/70 px-2 py-3 min-w-0",
+    className,
+  ]}
+>
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="m-0 font-pixel text-base flex items-center gap-2">
+      <Pulse />
+      <a href="/now" class="text-darkslate-50 hover:text-primary-500">now</a>
+    </h2>
+    <time class="font-pixel text-3xs text-darkslate-300" datetime={LAST_UPDATED}>
+      {LAST_UPDATED}
+    </time>
   </div>
-</Card>
+  <p class="m-0 text-xs text-darkslate-200 line-clamp-2">
+    {statusText}
+  </p>
+</section>

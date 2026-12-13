@@ -1,0 +1,70 @@
+---
+import { getCollection } from "astro:content";
+import SectionLayout from "../../layouts/SectionLayout.astro";
+import EmptyState from "../../components/site/EmptyState.astro";
+import PixelSprite from "../../components/PixelSprite.astro";
+import MarginNote from "../../components/site/MarginNote.astro";
+import { isoDate } from "../../lib/dates";
+import { SITE } from "../../site-config";
+
+export const prerender = true;
+
+const shelves = (await getCollection("shelves"))
+  .filter((s) => !s.data.draft)
+  .sort((a, b) => a.data.order - b.data.order);
+---
+
+<SectionLayout
+  title={`beyond code · ${SITE.author.fullName}`}
+  description="The rest of me: interests, hobbies, and shelves off the hiring path."
+  meta={shelves.length ? [`${shelves.length} shelves`] : []}
+>
+  {
+    shelves.length === 0 ? (
+      <EmptyState title="no shelves yet" sprite="rose" todo="src/data/shelves/*.md">
+        <p class="m-0">
+          One Markdown file per interest goes in <code>src/data/shelves/</code> — music, books,
+          films, sketches, whatever keeps me curious.
+        </p>
+      </EmptyState>
+    ) : (
+      <div class="relative flex flex-col gap-6">
+        <MarginNote side="right" top="0">
+          ← off the hiring path, one click away
+        </MarginNote>
+
+        <ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
+          {shelves.map((s) => {
+            const d = s.data;
+            return (
+              <li>
+                <a
+                  href={`/beyond/${s.id}`}
+                  class="card group flex h-full flex-col justify-between gap-4 p-5 hover:border-primary-500"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <h2 class="m-0 font-pixel text-lg text-darkslate-50 group-hover:text-primary-500">
+                        {d.title.toLowerCase()}
+                      </h2>
+                      <p class="m-0 mt-1 text-xs text-darkslate-200">{d.blurb}</p>
+                    </div>
+                    {d.sprite && <PixelSprite name={d.sprite} play="hover" scale={2} />}
+                  </div>
+                  <div class="flex items-center justify-between font-pixel text-3xs text-darkslate-300">
+                    <span>
+                      {d.items.length > 0 ? `${d.items.length} items` : d.layout}
+                    </span>
+                    <span>
+                      {d.updated ? `updated ${isoDate(d.updated)}` : "open →"}
+                    </span>
+                  </div>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    )
+  }
+</SectionLayout>

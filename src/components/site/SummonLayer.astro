@@ -1,0 +1,163 @@
+---
+/*
+ * Type-to-summon & Konami sprite runner.
+ * Typing ghost / rose / skull / candle (or Konami code) outside inputs drops
+ * that pixel sprite to drift along the bottom margin at 4 fps.
+ */
+---
+
+<div
+  id="summon-stage"
+  aria-hidden="true"
+  transition:persist
+  class="pointer-events-none fixed inset-x-0 bottom-0 z-40 h-16 overflow-hidden"
+></div>
+
+<script>
+  import { SPRITES, type SpriteName } from "../../lib/pixel-sprites";
+  import { prefersReducedMotion } from "../../lib/motion-gate";
+
+  const TRIGGERS: Record<string, SpriteName> = {
+    ghost: "ghost",
+    rose: "rose",
+    skull: "skull",
+    candle: "candle",
+    cassette: "cassette",
+    moon: "moon",
+  };
+  const KONAMI = [
+    "ArrowUp",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowLeft",
+    "ArrowRight",
+    "b",
+    "a",
+  ];
+
+  let keyBuf = "";
+  let konamiIdx = 0;
+
+  function drawSpriteFrame(
+    ctx: CanvasRenderingContext2D,
+    spriteName: SpriteName,
+    frameIdx: number,
+    scale: number,
+    flipX: boolean,
+  ) {
+    const s = SPRITES[spriteName];
+    const frame = s.frames[frameIdx % s.frames.length];
+    const cs = getComputedStyle(document.body);
+    const ink = cs.getPropertyValue("--darkslate-50").trim() || "#ecebe6";
+    const accent = cs.getPropertyValue("--primary-500").trim() || "#ecebe6";
+    const dim = cs.getPropertyValue("--darkslate-300").trim() || "#8f8c85";
+
+    ctx.clearRect(0, 0, s.w * scale, s.h * scale);
+    for (let y = 0; y < s.h; y++) {
+      const row = frame[y];
+      for (let x = 0; x < s.w; x++) {
+        const ch = row[x];
+        if (ch === ".") continue;
+        ctx.fillStyle = ch === "#" ? ink : ch === "+" ? accent : dim;
+        const dx = flipX ? (s.w - 1 - x) * scale : x * scale;
+        ctx.fillRect(dx, y * scale, scale, scale);
+      }
+    }
+  }
+
+  function summon(name: SpriteName) {
+    const stage = document.getElementById("summon-stage");
+    if (!stage || !(name in SPRITES)) return;
+    const sprite = SPRITES[name];
+    const scale = 3;
+    const w = sprite.w * scale;
+    const h = sprite.h * scale;
+
+    const wrap = document.createElement("div");
+    wrap.className = "absolute bottom-2 flex items-center gap-2";
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.imageRendering = "pixelated";
+    wrap.appendChild(canvas);
+    stage.appendChild(wrap);
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      wrap.remove();
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      wrap.style.left = "24px";
+      drawSpriteFrame(ctx, name, 0, scale, false);
+      setTimeout(() => wrap.remove(), 3000);
+      return;
+    }
+
+    const fromLeft = Math.random() < 0.5;
+    let x = fromLeft ? -w : window.innerWidth + w;
+    const speed = (fromLeft ? 1 : -1) * 2.2;
+    let frame = 0;
+    let lastSpriteTick = 0;
+
+    const step = (now: number) => {
+      if (!wrap.isConnected) return;
+      x += speed;
+      wrap.style.transform = `translate3d(${Math.round(x)}px, 0, 0)`;
+      if (now - lastSpriteTick >= 1000 / Math.max(2, sprite.fps)) {
+        lastSpriteTick = now;
+        frame++;
+        drawSpriteFrame(ctx, name, frame, scale, !fromLeft);
+      }
+      if ((fromLeft && x > window.innerWidth + w) || (!fromLeft && x < -w * 2)) {
+        wrap.remove();
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    drawSpriteFrame(ctx, name, 0, scale, !fromLeft);
+    requestAnimationFrame(step);
+  }
+
+  (window as Window & { __summonSprite?: (n: SpriteName) => void }).__summonSprite = summon;
+
+  function onKeyDown(e: KeyboardEvent) {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement | null)?.isContentEditable) {
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (e.key === KONAMI[konamiIdx] || e.key.toLowerCase() === KONAMI[konamiIdx]) {
+      konamiIdx++;
+      if (konamiIdx === KONAMI.length) {
+        konamiIdx = 0;
+        summon("ghost");
+        setTimeout(() => summon("skull"), 250);
+        setTimeout(() => summon("rose"), 500);
+      }
+    } else {
+      konamiIdx = e.key === KONAMI[0] ? 1 : 0;
+    }
+
+    if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
+      keyBuf = (keyBuf + e.key.toLowerCase()).slice(-12);
+      for (const [word, sprite] of Object.entries(TRIGGERS)) {
+        if (keyBuf.endsWith(word)) {
+          keyBuf = "";
+          summon(sprite);
+          break;
+        }
+      }
+    }
+  }
+
+  if (!(window as Window & { __summonBound?: boolean }).__summonBound) {
+    (window as Window & { __summonBound?: boolean }).__summonBound = true;
+    document.addEventListener("keydown", onKeyDown);
+  }
+</script>

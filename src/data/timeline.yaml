@@ -1,0 +1,11 @@
+# Timeline for /about and the résumé. Newest first is not required; pages sort by date.
+# Every entry needs a unique id. kind: education | internship | hackathon | award | club | talk | cert | milestone
+#
+# - id: btech
+#   date: 2023-08-01
+#   end: 2027-06-01
+#   kind: education
+#   title: BTech, Computer Science and Engineering
+#   org: <your college>
+#   note: <optional one line>
+[]

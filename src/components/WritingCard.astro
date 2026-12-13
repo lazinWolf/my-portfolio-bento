@@ -1,7 +1,8 @@
 ---
 import { getCollection } from "astro:content";
 import Card from "./Card/index.astro";
-import { formatDate } from "../lib/helpers";
+import Stamp from "./site/Stamp.astro";
+import { isoDate } from "../lib/dates";
 import { SITE } from "../site-config";
 
 interface Props {
@@ -11,12 +12,28 @@ interface Props {
 }
 const { class: className, colSpan, rowSpan } = Astro.props;
 
-const posts = (await getCollection("blog"))
-  .sort((a, b) => (b.data.pubDate?.valueOf() ?? 0) - (a.data.pubDate?.valueOf() ?? 0))
+const posts = (await getCollection("blog")).map((p) => ({
+  title: p.data.title ?? p.id,
+  date: p.data.pubDate ?? new Date(0),
+  kind: "post" as const,
+  href: `/blog/${p.id}`,
+}));
+
+const notes = (await getCollection("notes"))
+  .filter((n) => !n.data.draft)
+  .map((n) => ({
+    title: n.data.title,
+    date: n.data.tended ?? n.data.planted,
+    kind: n.data.type,
+    href: `/log/${n.id}`,
+  }));
+
+const items = [...notes, ...posts]
+  .sort((a, b) => b.date.valueOf() - a.date.valueOf())
   .slice(0, 3);
 
 const LINK =
-  "flex flex-col gap-0.5 py-2 border-b border-darkslate-400 last:border-0 hover:text-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 transition-colors";
+  "flex flex-col gap-1 py-2 border-b border-darkslate-400 last:border-0 hover:text-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 transition-colors";
 ---
 
 <Card colSpan={colSpan} rowSpan={rowSpan} class={className} padding="p-5">
@@ -28,21 +45,25 @@ const LINK =
   >
   </div>
   <div class="relative flex flex-col gap-3 h-full">
-    <h2 class="m-0 font-pixel text-xl">
-      <a href={posts.length ? "/blog" : SITE.links.medium} class="hover:text-primary-500">Writing</a>
-    </h2>
+    <div class="flex items-baseline justify-between gap-2">
+      <h2 class="m-0 font-pixel text-xl">
+        <a href="/log" class="hover:text-primary-500">Log</a>
+      </h2>
+      <a href="/log" class="font-pixel text-xs text-darkslate-300 hover:text-primary-500">
+        stream →
+      </a>
+    </div>
     {
-      posts.length ? (
+      items.length ? (
         <ul class="list-none m-0 p-0 flex flex-col">
-          {posts.map(({ id, data }) => (
+          {items.map((it) => (
             <li>
-              <a href={`/blog/${id}`} class={LINK}>
-                <span class="text-sm font-semibold line-clamp-2">{data.title}</span>
-                {data.pubDate && (
-                  <span class="text-3xs text-darkslate-300 font-pixel">
-                    {formatDate(data.pubDate)}
-                  </span>
-                )}
+              <a href={it.href} class={LINK}>
+                <span class="text-sm font-semibold line-clamp-2">{it.title}</span>
+                <span class="flex items-center gap-2 font-pixel text-3xs text-darkslate-300">
+                  <Stamp label={it.kind} tone="dim" tilt={0} />
+                  {it.date.valueOf() > 0 && <time>{isoDate(it.date)}</time>}
+                </span>
               </a>
             </li>
           ))}
@@ -50,7 +71,7 @@ const LINK =
       ) : (
         <div class="flex flex-col gap-3 flex-1 justify-between">
           <p class="m-0 text-xs text-darkslate-300">
-            Notes on backends, systems and AI live on Medium.
+            Notes, TILs and longer posts on backends, systems and AI.
           </p>
           <a
             href={SITE.links.medium}
@@ -58,7 +79,7 @@ const LINK =
             rel="me noopener"
             class="font-pixel text-sm text-darkslate-50 hover:text-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 rounded"
           >
-            Writing on Medium →
+            Writing on Medium ↗
           </a>
         </div>
       )

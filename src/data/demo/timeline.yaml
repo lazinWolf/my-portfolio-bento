@@ -1,0 +1,15 @@
+- id: btech
+  date: 2023-08-01
+  end: 2027-06-01
+  kind: education
+  title: BTech, Computer Science and Engineering
+  org: Final-year undergraduate
+  note: Focus on systems, databases, and ML infrastructure.
+
+- id: hacknight
+  date: 2026-08-14
+  end: 2026-08-16
+  kind: hackathon
+  title: HackNight 48H — Top 5
+  org: Incident Replay Proxy
+  note: Built a deterministic HTTP traffic replayer in Go + Postgres.

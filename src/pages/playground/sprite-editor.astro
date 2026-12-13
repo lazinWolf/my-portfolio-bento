@@ -1,0 +1,305 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro";
+import Stamp from "../../components/site/Stamp.astro";
+import { SITE } from "../../site-config";
+
+export const prerender = true;
+---
+
+<SectionLayout
+  title={`sprite editor · playground · ${SITE.author.fullName}`}
+  description="Draw 1-bit + accent pixel sprites and export them directly into src/lib/pixel-sprites.ts format."
+  heading="sprite editor"
+  intro="Draw on the grid using the site's 4-symbol palette (. # + :) and export straight to pixel-sprites.ts."
+  width="wide"
+>
+  <div slot="lead" class="flex items-center gap-3 pt-1">
+    <Stamp label="LAB TOOL" tone="accent" tilt={-2} />
+    <a href="/playground" class="font-pixel text-xs text-darkslate-300 hover:text-primary-500">
+      ← all experiments
+    </a>
+  </div>
+
+  <div class="grid gap-8 lg:grid-cols-[auto_1fr] items-start" data-sprite-editor>
+    {/* Left: pixel grid + palette */}
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex gap-1.5" role="group" aria-label="Palette">
+          <button type="button" data-brush="#" aria-pressed="true" class="brush-btn font-pixel border border-primary-500 bg-darkslate-500 px-2.5 py-1 text-xs text-darkslate-50">
+            <span class="inline-block h-2.5 w-2.5 bg-darkslate-50 align-middle mr-1" /> # ink
+          </button>
+          <button type="button" data-brush="+" aria-pressed="false" class="brush-btn font-pixel border border-darkslate-400 bg-darkslate-500 px-2.5 py-1 text-xs text-primary-500">
+            <span class="inline-block h-2.5 w-2.5 bg-primary-500 align-middle mr-1" /> + accent
+          </button>
+          <button type="button" data-brush=":" aria-pressed="false" class="brush-btn font-pixel border border-darkslate-400 bg-darkslate-500 px-2.5 py-1 text-xs text-darkslate-300">
+            <span class="inline-block h-2.5 w-2.5 bg-darkslate-300 align-middle mr-1" /> : dim
+          </button>
+          <button type="button" data-brush="." aria-pressed="false" class="brush-btn font-pixel border border-darkslate-400 bg-darkslate-500 px-2.5 py-1 text-xs text-darkslate-300">
+            . clear
+          </button>
+        </div>
+
+        <div class="flex gap-1.5">
+          <button type="button" data-frame="0" aria-pressed="true" class="frame-btn font-pixel border border-primary-500 bg-darkslate-500 px-2 py-1 text-xs text-primary-500">
+            f1
+          </button>
+          <button type="button" data-frame="1" aria-pressed="false" class="frame-btn font-pixel border border-darkslate-400 bg-darkslate-500 px-2 py-1 text-xs text-darkslate-300">
+            f2
+          </button>
+        </div>
+      </div>
+
+      <div
+        data-grid
+        class="grid select-none border border-darkslate-400 bg-darkslate-700 p-1 touch-none"
+        style="grid-template-columns: repeat(12, 24px);"
+      >
+      </div>
+
+      <div class="flex flex-wrap gap-2 font-pixel text-2xs">
+        <button type="button" data-action="copy-f1" class="btn-chrome px-2.5 py-1">
+          copy f1 → f2
+        </button>
+        <button type="button" data-action="mirror" class="btn-chrome px-2.5 py-1">
+          mirror x
+        </button>
+        <button type="button" data-action="clear" class="btn-chrome px-2.5 py-1">
+          clear frame
+        </button>
+        <button type="button" data-action="preset-ghost" class="btn-chrome px-2.5 py-1">
+          seed: mini ghost
+        </button>
+      </div>
+    </div>
+
+    {/* Right: live preview + export */}
+    <div class="flex flex-col gap-6 min-w-0">
+      <div class="flex flex-wrap items-center gap-6 border border-darkslate-400 bg-darkslate-500/80 p-5">
+        <div class="flex flex-col items-center gap-2">
+          <span class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">1x</span>
+          <canvas data-preview-1 width="12" height="12" class="h-6 w-6 [image-rendering:pixelated]" />
+        </div>
+        <div class="flex flex-col items-center gap-2">
+          <span class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300">4x · 2fps</span>
+          <canvas data-preview-4 width="48" height="48" class="h-12 w-12 [image-rendering:pixelated]" />
+        </div>
+        <div class="flex flex-col gap-1 text-xs text-darkslate-200">
+          <p class="m-0 font-pixel text-darkslate-50">live sprite preview</p>
+          <p class="m-0 text-darkslate-300">Alternates f1 / f2 at 2 fps. Right-click erases.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span id="sprite-export-label" class="font-pixel text-xs uppercase tracking-widest text-darkslate-300">
+            pixel-sprites.ts format
+          </span>
+          <button type="button" data-action="copy-code" class="btn-chrome px-2.5 py-1 font-pixel text-2xs">
+            copy snippet
+          </button>
+        </div>
+        <textarea
+          id="sprite-export"
+          aria-labelledby="sprite-export-label"
+          data-export
+          readonly
+          rows="16"
+          class="w-full resize-y border border-darkslate-400 bg-darkslate-600 p-3 font-pixel text-xs leading-relaxed text-darkslate-100"
+        ></textarea>
+      </div>
+    </div>
+  </div>
+</SectionLayout>
+
+<script>
+  function initSpriteEditor() {
+    const root = document.querySelector<HTMLElement>("[data-sprite-editor]");
+    if (!root) return;
+
+    const SIZE = 12;
+    type Cell = "." | "#" | "+" | ":";
+    const emptyFrame = (): Cell[][] =>
+      Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => "."));
+
+    const GHOST_SEED: string[] = [
+      "....####....",
+      "..########..",
+      ".##########.",
+      ".##+####+##.",
+      ".##########.",
+      ".##########.",
+      ".##########.",
+      ".##########.",
+      ".###.##.###.",
+      ".##..##..##.",
+      "............",
+      "............",
+    ];
+
+    const frames: [Cell[][], Cell[][]] = [
+      GHOST_SEED.map((row) => row.split("") as Cell[]),
+      GHOST_SEED.map((row, r) =>
+        (r === 8 || r === 9 ? row.split("").reverse() : row.split("")) as Cell[],
+      ),
+    ];
+
+    let activeFrame: 0 | 1 = 0;
+    let brush: Cell = "#";
+    let drawing = false;
+    let eraseMode = false;
+    let previewStep = 0;
+
+    const gridEl = root.querySelector<HTMLElement>("[data-grid]")!;
+    const exportEl = root.querySelector<HTMLTextAreaElement>("[data-export]")!;
+    const c1 = root.querySelector<HTMLCanvasElement>("[data-preview-1]")!;
+    const c4 = root.querySelector<HTMLCanvasElement>("[data-preview-4]")!;
+
+    const colorFor = (cell: Cell) => {
+      const style = getComputedStyle(document.body);
+      if (cell === "#") return style.getPropertyValue("--darkslate-50").trim() || "#ecebe6";
+      if (cell === "+") return style.getPropertyValue("--primary-500").trim() || "#ecebe6";
+      if (cell === ":") return style.getPropertyValue("--darkslate-300").trim() || "#8f8c85";
+      return "transparent";
+    };
+
+    const renderGrid = () => {
+      gridEl.innerHTML = "";
+      const f = frames[activeFrame];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.dataset.r = String(r);
+          cell.dataset.c = String(c);
+          cell.className = "h-6 w-6 border border-darkslate-400/30 p-0 cursor-crosshair";
+          cell.style.backgroundColor = colorFor(f[r][c]);
+          cell.setAttribute("aria-label", `row ${r + 1} col ${c + 1}`);
+          gridEl.appendChild(cell);
+        }
+      }
+      updateExport();
+      drawPreview();
+    };
+
+    const paintCell = (r: number, c: number, val: Cell) => {
+      frames[activeFrame][r][c] = val;
+      const btn = gridEl.children[r * SIZE + c] as HTMLElement | undefined;
+      if (btn) btn.style.backgroundColor = colorFor(val);
+      updateExport();
+      drawPreview();
+    };
+
+    const drawPreview = () => {
+      const f = frames[previewStep % 2];
+      for (const [canvas, scale] of [
+        [c1, 1],
+        [c4, 4],
+      ] as const) {
+        const ctx = canvas.getContext("2d");
+        if (!ctx) continue;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const col = colorFor(f[r][c]);
+            if (col !== "transparent") {
+              ctx.fillStyle = col;
+              ctx.fillRect(c * scale, r * scale, scale, scale);
+            }
+          }
+        }
+      }
+    };
+
+    const updateExport = () => {
+      const fmt = (f: Cell[][]) => f.map((row) => `      "${row.join("")}",`).join("\n");
+      exportEl.value = `custom: {\n  frames: [\n    [\n${fmt(frames[0])}\n    ],\n    [\n${fmt(frames[1])}\n    ],\n  ],\n  fps: 2,\n},`;
+    };
+
+    const applyPointer = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return;
+      const r = Number(target.dataset.r);
+      const c = Number(target.dataset.c);
+      if (Number.isNaN(r) || Number.isNaN(c)) return;
+      paintCell(r, c, eraseMode ? "." : brush);
+    };
+
+    gridEl.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      drawing = true;
+      eraseMode = e.button === 2;
+      applyPointer(e.target);
+    });
+    gridEl.addEventListener("pointerover", (e) => {
+      if (drawing) applyPointer(e.target);
+    });
+    gridEl.addEventListener("contextmenu", (e) => e.preventDefault());
+    window.addEventListener("pointerup", () => {
+      drawing = false;
+      eraseMode = false;
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-brush]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        brush = (btn.dataset.brush as Cell) || "#";
+        root.querySelectorAll<HTMLButtonElement>("[data-brush]").forEach((b) => {
+          const active = b === btn;
+          b.setAttribute("aria-pressed", String(active));
+          b.classList.toggle("border-primary-500", active);
+          b.classList.toggle("border-darkslate-400", !active);
+        });
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-frame]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFrame = (Number(btn.dataset.frame) === 1 ? 1 : 0) as 0 | 1;
+        root.querySelectorAll<HTMLButtonElement>("[data-frame]").forEach((b) => {
+          const active = b === btn;
+          b.setAttribute("aria-pressed", String(active));
+          b.classList.toggle("border-primary-500", active);
+          b.classList.toggle("text-primary-500", active);
+          b.classList.toggle("border-darkslate-400", !active);
+          b.classList.toggle("text-darkslate-300", !active);
+        });
+        renderGrid();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-action]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const act = btn.dataset.action;
+        if (act === "copy-f1") {
+          frames[1] = frames[0].map((r) => [...r]);
+          renderGrid();
+        } else if (act === "mirror") {
+          frames[activeFrame] = frames[activeFrame].map((r) => [...r].reverse());
+          renderGrid();
+        } else if (act === "clear") {
+          frames[activeFrame] = emptyFrame();
+          renderGrid();
+        } else if (act === "preset-ghost") {
+          frames[activeFrame] = GHOST_SEED.map((row) => row.split("") as Cell[]);
+          renderGrid();
+        } else if (act === "copy-code") {
+          await navigator.clipboard?.writeText(exportEl.value);
+          const prev = btn.textContent;
+          btn.textContent = "copied!";
+          setTimeout(() => {
+            btn.textContent = prev;
+          }, 1200);
+        }
+      });
+    });
+
+    const timer = window.setInterval(() => {
+      previewStep++;
+      drawPreview();
+    }, 500);
+    document.addEventListener("astro:before-swap", () => window.clearInterval(timer), { once: true });
+    document.addEventListener("moodchange", () => renderGrid());
+
+    renderGrid();
+  }
+
+  document.addEventListener("astro:page-load", initSpriteEditor);
+</script>

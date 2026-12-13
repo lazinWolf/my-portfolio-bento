@@ -1,0 +1,130 @@
+---
+import SectionLayout from "../layouts/SectionLayout.astro";
+import { SITE, type HubGroup } from "../site-config";
+
+export const prerender = true;
+
+const GROUPS: { id: HubGroup; label: string }[] = [
+  { id: "hire", label: "hire / contact" },
+  { id: "code", label: "code profiles" },
+  { id: "writing", label: "writing" },
+  { id: "elsewhere", label: "elsewhere" },
+  { id: "beyond", label: "beyond code" },
+];
+
+const groups = GROUPS.map((g) => ({
+  ...g,
+  links: SITE.hub.filter((l) => l.group === g.id),
+})).filter((g) => g.links.length > 0);
+
+const host = (href: string) =>
+  href.startsWith("mailto:") ? href.slice(7) : new URL(href).host.replace(/^www\./, "") + new URL(href).pathname.replace(/\/$/, "");
+---
+
+<SectionLayout
+  title={`links · ${SITE.author.fullName}`}
+  description={`Where to find ${SITE.author.fullName} online.`}
+  meta={[`${SITE.hub.length} links`]}
+>
+  <div class="flex flex-col gap-12">
+    <a
+      href={SITE.links.resume}
+      class="btn-chrome flex items-center justify-between px-4 py-3 font-pixel"
+    >
+      <span>résumé</span>
+      <span class="text-xs text-darkslate-300">pdf ↓</span>
+    </a>
+
+    {
+      groups.map((g) => (
+        <section aria-labelledby={`links-${g.id}`}>
+          <h2
+            id={`links-${g.id}`}
+            class="m-0 mb-3 font-pixel text-xs uppercase tracking-widest text-darkslate-300"
+          >
+            {g.label}
+          </h2>
+          <ul class="m-0 list-none divide-y divide-darkslate-400/60 border-y border-darkslate-400/60 p-0">
+            {g.links.map((l) => {
+              const external = l.href.startsWith("http");
+              return (
+                <li>
+                  <a
+                    href={l.href}
+                    target={external ? "_blank" : undefined}
+                    rel={external ? (l.me === false ? "noopener" : "me noopener") : undefined}
+                    class="group flex items-baseline justify-between gap-4 py-3 hover:text-primary-500"
+                  >
+                    <span class="font-pixel text-base">{l.label}</span>
+                    <span class="min-w-0 truncate text-xs text-darkslate-300 group-hover:text-darkslate-100">
+                      {l.note && <span class="mr-2 text-darkslate-200">{l.note}</span>}
+                      {host(l.href)}
+                      {external && " ↗"}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))
+    }
+
+    <section aria-labelledby="links-badge" class="border-t border-darkslate-400/70 pt-8 flex flex-col gap-3">
+      <h2
+        id="links-badge"
+        class="m-0 font-pixel text-xs uppercase tracking-widest text-darkslate-300"
+      >
+        88×31 button
+      </h2>
+      <div class="flex flex-wrap items-center gap-4">
+        <svg
+          width="88"
+          height="31"
+          viewBox="0 0 88 31"
+          role="img"
+          aria-label="dividh 88x31 button"
+          class="border border-primary-500 bg-darkslate-700 [image-rendering:pixelated]"
+        >
+          <rect x="0" y="0" width="88" height="31" fill="#070707" />
+          <rect x="2" y="2" width="84" height="27" fill="none" stroke="var(--darkslate-400)" stroke-width="1" />
+          {/* tiny pixel ghost */}
+          <rect x="8" y="8" width="6" height="9" fill="var(--primary-500)" />
+          <rect x="7" y="10" width="8" height="7" fill="var(--primary-500)" />
+          <rect x="9" y="11" width="1" height="2" fill="#070707" />
+          <rect x="12" y="11" width="1" height="2" fill="#070707" />
+          <text x="21" y="15" fill="var(--darkslate-50)" font-family="monospace" font-size="9" font-weight="700">
+            DIVIDH
+          </text>
+          <text x="21" y="24" fill="var(--darkslate-300)" font-family="monospace" font-size="7">
+            systems // ai
+          </text>
+        </svg>
+        <button
+          type="button"
+          data-copy-badge
+          class="btn-chrome px-3 py-1.5 font-pixel text-2xs cursor-pointer"
+        >
+          copy html badge
+        </button>
+      </div>
+    </section>
+  </div>
+</SectionLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const btn = document.querySelector<HTMLButtonElement>("[data-copy-badge]");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      const origin = window.location.origin;
+      const html = `<a href="${origin}" title="Dividh Vijay"><img src="${origin}/favicon.svg" width="88" height="31" alt="Dividh Vijay" /></a>`;
+      await navigator.clipboard?.writeText(html);
+      const prev = btn.textContent;
+      btn.textContent = "copied!";
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1200);
+    });
+  });
+</script>
