@@ -67,7 +67,7 @@ const place = (key: keyof typeof P) => ({
   title={`${SITE.author.fullName} - ${SITE.author.jobTitle}`}
 >
   <main
-    class="text-darkslate-50 m-auto p-2 grid gap-3 max-w-6xl overflow-x-clip relative w-full sm:p-4 md:grid-cols-2 md:auto-rows-[minmax(8rem,auto)] md:p-6 lg:gap-4 lg:h-[max(100dvh,720px)] lg:grid-cols-4 lg:grid-rows-8 lg:auto-rows-fr"
+    class="text-darkslate-50 m-auto p-2 grid gap-3 max-w-6xl overflow-x-clip relative w-full sm:p-4 md:grid-cols-2 md:auto-rows-[minmax(8rem,auto)] md:p-6 lg:gap-4 lg:min-h-screen lg:grid-cols-4 lg:auto-rows-[minmax(6.5rem,auto)]"
   >
     <MarginNote side="right" top="1.5rem">
       ← <kbd class="border border-darkslate-400 px-1 text-darkslate-100">⌘K</kbd> jump · <kbd class="border border-darkslate-400 px-1 text-darkslate-100">m</kbd> index
