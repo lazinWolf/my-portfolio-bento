@@ -1,10 +1,17 @@
 ---
 import Card from "./Card/index.astro";
+import PixelSprite from "./PixelSprite.astro";
 import { MOODS } from "../lib/appearance";
 ---
 
 <Card colSpan="md:col-span-1" rowSpan="md:row-span-1" padding="p-4">
-  <div class="flex flex-col items-center justify-center h-full gap-3">
+  <div class="relative flex flex-col items-center justify-center h-full gap-3">
+    <PixelSprite
+      name="moon"
+      play="hover"
+      scale={1}
+      class="absolute right-0 top-0 opacity-50"
+    />
     <p class="font-pixel text-3xs uppercase tracking-widest text-darkslate-300 m-0">
       mood: <span id="mood-name">bone</span>
     </p>

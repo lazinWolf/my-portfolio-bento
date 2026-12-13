@@ -1,6 +1,7 @@
 ---
 import Card from "./Card/index.astro";
 import Globe from "./Globe";
+import PixelSprite from "./PixelSprite.astro";
 import { SITE } from "../site-config";
 
 interface Props {
@@ -51,7 +52,13 @@ const now = new Date();
     data-timezone={timezone}
     data-country-code={countryCode}
   >
-    <div class="w-full flex-1 min-h-[80px]">
+    <div class="relative w-full flex-1 min-h-[80px]">
+      <PixelSprite
+        name="sparkle"
+        play="loop"
+        scale={2}
+        class="absolute right-0 top-0 opacity-60 pointer-events-none"
+      />
       <Globe
         client:visible
         focus={{ lat, lon }}

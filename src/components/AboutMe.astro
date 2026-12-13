@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import PixelSprite from "./PixelSprite.astro";
 import {
   SKILL_GROUPS,
   buildProofIndex,
@@ -24,7 +25,8 @@ const compactGroups = SKILL_GROUPS.filter((g) => g.group !== "Core CS").slice(0,
   ]}
 >
   <div class="flex items-baseline justify-between gap-2">
-    <h2 class="m-0 font-pixel text-lg text-darkslate-50">
+    <h2 class="m-0 font-pixel text-lg text-darkslate-50 flex items-center gap-2">
+      <PixelSprite name="ghost" play="hover" scale={1} class="opacity-65" />
       <a href="/about" class="hover:text-primary-500">stack</a>
     </h2>
     <a href="/about" class="font-pixel text-3xs text-darkslate-300 hover:text-primary-500">

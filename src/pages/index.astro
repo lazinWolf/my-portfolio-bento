@@ -13,6 +13,7 @@ import ThemeChangeCard from "../components/ThemeChangeCard.astro";
 import FooterCard from "../components/FooterCard.astro";
 import SiteIndex from "../components/site/SiteIndex.astro";
 import MarginNote from "../components/site/MarginNote.astro";
+import PixelSprite from "../components/PixelSprite.astro";
 import { SITE } from "../site-config";
 
 export const prerender = true;
@@ -85,7 +86,8 @@ const place = (key: keyof typeof P) => ({
       <div slot="background" class="absolute inset-0 -z-10 overflow-hidden">
         <div id="playground-grid" class="absolute inset-0"></div>
       </div>
-      <div class="flex-1 flex items-center">
+      <div class="flex-1 flex items-center gap-2">
+        <PixelSprite name="sparkle" play="hover" scale={2} class="opacity-70" />
         <h2 class="font-pixel text-lg m-0">Playground</h2>
       </div>
     </Card>

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import Card from "./Card/index.astro";
+import PixelSprite from "./PixelSprite.astro";
 import Stamp from "./site/Stamp.astro";
 import { isoDate } from "../lib/dates";
 import { SITE } from "../site-config";
@@ -46,7 +47,8 @@ const LINK =
   </div>
   <div class="relative flex flex-col gap-3 h-full">
     <div class="flex items-baseline justify-between gap-2">
-      <h2 class="m-0 font-pixel text-xl">
+      <h2 class="m-0 font-pixel text-xl flex items-center gap-2">
+        <PixelSprite name="candle" play="hover" scale={1} class="opacity-65" />
         <a href="/log" class="hover:text-primary-500">Log</a>
       </h2>
       <a href="/log" class="font-pixel text-xs text-darkslate-300 hover:text-primary-500">
