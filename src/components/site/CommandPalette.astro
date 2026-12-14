@@ -7,6 +7,7 @@
 import { getCollection } from "astro:content";
 import { SECTIONS } from "../../lib/sections";
 import { MOODS } from "../../lib/appearance";
+import { SITE } from "../../site-config";
 
 interface CmdItem {
   label: string;
@@ -67,12 +68,54 @@ const rooms: CmdItem[] = [
 ];
 
 const actions: CmdItem[] = [
+  {
+    label: "copy: email",
+    meta: SITE.links.email,
+    keywords: "contact mailto clipboard",
+    kind: "action",
+    action: "copy:email",
+  },
+  {
+    label: "copy: current url",
+    meta: "clipboard",
+    keywords: "share link",
+    kind: "action",
+    action: "copy:url",
+  },
+  {
+    label: "open: github",
+    meta: "lazinWolf",
+    keywords: "code profile",
+    kind: "action",
+    action: "open:github",
+  },
+  {
+    label: "open: linkedin",
+    meta: "dividh-vijay",
+    keywords: "work profile",
+    kind: "action",
+    action: "open:linkedin",
+  },
+  {
+    label: "open: medium",
+    meta: "writing",
+    keywords: "blog articles",
+    kind: "action",
+    action: "open:medium",
+  },
   ...MOODS.map((m) => ({
     label: `mood: ${m.id}`,
     meta: "switch accent colour",
     kind: "action" as const,
     action: `mood:${m.id}`,
   })),
+  {
+    label: "mood: random",
+    meta: "surprise accent",
+    keywords: "theme shuffle",
+    kind: "action",
+    action: "mood:random",
+  },
   {
     label: "ritual: toggle candle",
     meta: "dim starfield / light flame",
@@ -96,6 +139,13 @@ const actions: CmdItem[] = [
     meta: "drop a blooming sprite",
     kind: "action",
     action: "summon:rose",
+  },
+  {
+    label: "summon: all",
+    meta: "drop ghost + skull + rose",
+    keywords: "sprites party",
+    kind: "action",
+    action: "summon:all",
   },
 ];
 
@@ -173,8 +223,9 @@ const items: CmdItem[] = [...rooms, ...work, ...shelves, ...notes, ...posts, ...
 </style>
 
 <script>
-  import { setMood, toggleCandle, type MoodId } from "../../lib/appearance";
+  import { MOODS, getMood, setMood, toggleCandle, type MoodId } from "../../lib/appearance";
   import type { SpriteName } from "../../lib/pixel-sprites";
+  import { SITE } from "../../site-config";
 
   function initCmdPalette() {
     const dialog = document.getElementById("cmd-palette") as HTMLDialogElement | null;
@@ -213,10 +264,28 @@ const items: CmdItem[] = [...rooms, ...work, ...shelves, ...notes, ...posts, ...
         window.location.assign(href);
         return;
       }
-      if (action?.startsWith("mood:")) {
+      if (action === "mood:random") {
+        const cur = getMood();
+        const pool = MOODS.map((m) => m.id).filter((id) => id !== cur);
+        const pick = pool[Math.floor(Math.random() * pool.length)] ?? "bone";
+        setMood(pick);
+      } else if (action?.startsWith("mood:")) {
         setMood(action.slice(5) as MoodId);
       } else if (action === "candle:toggle") {
         toggleCandle();
+      } else if (action === "copy:email") {
+        navigator.clipboard?.writeText(SITE.links.email).catch(() => {});
+      } else if (action === "copy:url") {
+        navigator.clipboard?.writeText(window.location.href).catch(() => {});
+      } else if (action === "open:github") {
+        window.open(SITE.links.github, "_blank", "noopener,noreferrer");
+      } else if (action === "open:linkedin") {
+        window.open(SITE.links.linkedin, "_blank", "noopener,noreferrer");
+      } else if (action === "open:medium") {
+        window.open(SITE.links.medium, "_blank", "noopener,noreferrer");
+      } else if (action === "summon:all") {
+        const fn = (window as Window & { __summonSprite?: (n: SpriteName) => void }).__summonSprite;
+        (["ghost", "skull", "rose"] as SpriteName[]).forEach((s) => fn?.(s));
       } else if (action?.startsWith("summon:")) {
         const fn = (window as Window & { __summonSprite?: (n: SpriteName) => void }).__summonSprite;
         fn?.(action.slice(7) as SpriteName);
