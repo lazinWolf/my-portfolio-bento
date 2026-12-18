@@ -5,6 +5,8 @@ import MarkdownIt from "markdown-it";
 import { SITE } from "../site-config";
 const parser = new MarkdownIt();
 
+export const prerender = true;
+
 export async function GET(context) {
   const blog = await getCollection("blog");
   return rss({
@@ -15,7 +17,7 @@ export async function GET(context) {
       title: post.data.title,
       pubDate: post.data.pubDate,
       description: post.data.description,
-      content: sanitizeHtml(parser.render(post.body)),
+      content: sanitizeHtml(parser.render(post.body ?? "")),
       link: `/blog/${post.id}/`,
     })),
   });
