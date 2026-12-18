@@ -22,55 +22,100 @@
   --primary-800: #85837c;
   --primary-900: #64625d;
 
+  --mood-glow: rgba(236, 235, 230, 0.045);
   --sprite-accent: var(--primary-500);
   --corner-tick: 4px;
 }
 
 body.mood-blood {
-  --primary-100: #f2c9cc;
-  --primary-200: #e29096;
-  --primary-300: #cf5a62;
-  --primary-400: #c0404a;
-  --primary-500: #b3262e;
-  --primary-600: #99202a;
-  --primary-700: #801b23;
-  --primary-800: #66151c;
-  --primary-900: #4d1015;
+  --darkslate-50: #f2e5e3;
+  --darkslate-100: #dfd0ce;
+  --darkslate-200: #c0a8a6;
+  --darkslate-300: #967d7b;
+  --darkslate-400: #3f1c20;
+  --darkslate-500: #120708;
+  --darkslate-600: #0d0506;
+  --darkslate-700: #070203;
+  --darkslate-800: #040102;
+  --darkslate-900: #090304;
+
+  --primary-100: #f8cfd2;
+  --primary-200: #ee9ba1;
+  --primary-300: #df636c;
+  --primary-400: #d64550;
+  --primary-500: #cc2b36;
+  --primary-600: #aa232d;
+  --primary-700: #881c24;
+  --primary-800: #68151c;
+  --primary-900: #490f14;
+  --mood-glow: rgba(204, 43, 54, 0.14);
 }
 
 body.mood-moon {
-  --primary-100: #eef3f8;
-  --primary-200: #d9e4ef;
-  --primary-300: #c4d3e3;
-  --primary-400: #b6c9dc;
-  --primary-500: #a9bfd6;
-  --primary-600: #8ba3bd;
-  --primary-700: #6e869f;
-  --primary-800: #536981;
-  --primary-900: #3b4d60;
+  --darkslate-50: #e6edf5;
+  --darkslate-100: #d1dce8;
+  --darkslate-200: #adc0d4;
+  --darkslate-300: #8096ad;
+  --darkslate-400: #1f3145;
+  --darkslate-500: #091019;
+  --darkslate-600: #060c14;
+  --darkslate-700: #03060b;
+  --darkslate-800: #020408;
+  --darkslate-900: #050a12;
+
+  --primary-100: #edf4fb;
+  --primary-200: #d4e3f3;
+  --primary-300: #b8d1eb;
+  --primary-400: #a2c3e6;
+  --primary-500: #88b4e3;
+  --primary-600: #6f99c7;
+  --primary-700: #567da6;
+  --primary-800: #416082;
+  --primary-900: #2e455f;
+  --mood-glow: rgba(136, 180, 227, 0.13);
 }
 
 body.mood-ember {
-  --primary-100: #f3dfbf;
-  --primary-200: #e8c68f;
-  --primary-300: #dba862;
-  --primary-400: #d29a4c;
-  --primary-500: #c98a3a;
-  --primary-600: #aa7230;
-  --primary-700: #8a5c27;
-  --primary-800: #6b461d;
-  --primary-900: #4d3215;
+  --darkslate-50: #f4ead9;
+  --darkslate-100: #e2d4bc;
+  --darkslate-200: #c4b090;
+  --darkslate-300: #998364;
+  --darkslate-400: #3d2c17;
+  --darkslate-500: #120c05;
+  --darkslate-600: #0d0904;
+  --darkslate-700: #070402;
+  --darkslate-800: #040201;
+  --darkslate-900: #0a0603;
+
+  --primary-100: #f8e4c2;
+  --primary-200: #f0cc8f;
+  --primary-300: #e7b05c;
+  --primary-400: #e1a044;
+  --primary-500: #d88f2e;
+  --primary-600: #b57524;
+  --primary-700: #915d1d;
+  --primary-800: #6f4616;
+  --primary-900: #4e310f;
+  --mood-glow: rgba(216, 143, 46, 0.13);
 }
 
 html {
   overscroll-behavior: none;
   scrollbar-gutter: stable;
-  background: #000;
+  background: var(--darkslate-700);
   color-scheme: dark;
 }
 
 body {
   min-height: 100vh;
+  background-color: var(--darkslate-700);
+  background-image: radial-gradient(
+    ellipse 80% 55% at 50% 0%,
+    var(--mood-glow),
+    transparent 70%
+  );
+  background-attachment: fixed;
+  transition: background-color 220ms ease, color 180ms ease;
 }
 
 /* Headings and small UI text use the pixel face. */

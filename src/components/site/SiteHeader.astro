@@ -43,16 +43,16 @@ const primary = SECTIONS.filter((s) => s.primary);
       </ol>
     </nav>
 
-    <nav aria-label="Sections" class="hidden lg:block">
-      <ul class="m-0 flex list-none items-center gap-4 p-0 font-pixel text-xs">
+    <nav aria-label="Sections" class="hidden md:block">
+      <ul class="m-0 flex list-none items-center gap-3.5 lg:gap-5 p-0 font-pixel text-xs">
         {
           primary.map((s) => (
             <li>
               <a
                 href={s.path}
-                aria-current={current?.id === s.id ? "true" : undefined}
+                aria-current={current?.id === s.id ? "page" : undefined}
                 class:list={[
-                  "py-1 hover:text-primary-500",
+                  "py-1 whitespace-nowrap transition-colors hover:text-primary-500",
                   current?.id === s.id
                     ? "text-darkslate-50 underline decoration-primary-500 decoration-2 underline-offset-[6px]"
                     : "text-darkslate-300",
@@ -66,17 +66,21 @@ const primary = SECTIONS.filter((s) => s.primary);
       </ul>
     </nav>
 
-    <div class="flex shrink-0 items-center gap-2">
+    <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
       <a
         href="/resume"
-        class="btn-chrome font-pixel px-2.5 py-1 text-xs"
+        aria-current={path.replace(/\/+$/, "") === "/resume" ? "page" : undefined}
+        class:list={[
+          "btn-chrome inline-flex h-7 items-center px-2.5 font-pixel text-xs whitespace-nowrap",
+          path.replace(/\/+$/, "") === "/resume" && "border-primary-500 text-primary-500",
+        ]}
       >
         résumé
       </a>
       <button
         type="button"
         data-cmd-open
-        class="font-pixel border border-darkslate-400 bg-darkslate-500 px-2 py-1 text-xs text-darkslate-200 hover:border-primary-500 hover:text-primary-500 cursor-pointer"
+        class="inline-flex h-7 items-center border border-darkslate-400 bg-darkslate-500 px-2 font-pixel text-xs text-darkslate-200 transition-colors hover:border-primary-500 hover:text-primary-500 cursor-pointer"
         title="Command palette (Ctrl+K / Cmd+K)"
       >
         ⌘K
@@ -86,7 +90,7 @@ const primary = SECTIONS.filter((s) => s.primary);
         data-index-open
         aria-haspopup="dialog"
         aria-controls="site-index"
-        class="font-pixel border border-darkslate-400 bg-darkslate-500 px-2.5 py-1 text-xs text-darkslate-100 hover:border-primary-500 hover:text-primary-500 cursor-pointer"
+        class="inline-flex h-7 items-center border border-darkslate-400 bg-darkslate-500 px-2.5 font-pixel text-xs text-darkslate-100 transition-colors hover:border-primary-500 hover:text-primary-500 cursor-pointer"
         title="Index (press m)"
       >
         index

@@ -1,6 +1,5 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import BackLink from "../components/BackLink.astro";
+import SectionLayout from "../layouts/SectionLayout.astro";
 import Card from "../components/Card/index.astro";
 import { SITE } from "../site-config";
 import {
@@ -80,16 +79,16 @@ const newEntryPlaceholder: GuestbookEntry = {
 };
 ---
 
-<Layout
-  title={`${SITE.author.fullName} - Guestbook`}
+<SectionLayout
+  title={`guestbook · ${SITE.author.fullName}`}
   description="Leave a message in my guestbook"
+  heading="guestbook"
+  intro="Drop a note, say hi, or share your thoughts. I read every message."
+  meta={[`${totalEntries} ${totalEntries === 1 ? "message" : "messages"}`]}
+  width="wide"
 >
-  <div class="flex flex-col items-center px-4 pt-8 pb-24">
-    <div class="w-full max-w-3xl mb-16">
-      <BackLink href="/" />
-    </div>
-
-    <Card height="h-auto" centerY class="max-w-3xl mb-4 min-h-44 text-center">
+  <div class="flex flex-col items-center">
+    <Card height="h-auto" centerY class="w-full max-w-3xl mb-6 min-h-32 text-center">
       <div
         slot="background"
         id="guestbook-grid"
@@ -98,11 +97,9 @@ const newEntryPlaceholder: GuestbookEntry = {
       >
       </div>
       <div class="relative z-10">
-        <h1 class="text-darkslate-50 text-3xl font-bold tracking-tight mb-2">
-          Guestbook
-        </h1>
-        <p class="text-darkslate-50 text-sm leading-relaxed">
-          Drop a note, say hi, or share your thoughts. I read every message.
+        <p class="font-pixel text-xs text-primary-500 m-0 mb-1">leave a mark</p>
+        <p class="text-darkslate-100 text-sm leading-relaxed m-0">
+          Say hi, drop a link, or leave a quick note for the next visitor.
         </p>
       </div>
     </Card>
@@ -158,7 +155,7 @@ const newEntryPlaceholder: GuestbookEntry = {
       <GuestbookReply entry={{ ...newEntryPlaceholder, parentId: 0 }} />
     </template>
   </div>
-</Layout>
+</SectionLayout>
 
 <script>
   import { initCardGrids } from "../lib/card-grids";

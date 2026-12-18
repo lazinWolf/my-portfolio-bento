@@ -1,6 +1,5 @@
 ---
-import Layout from "../../layouts/Layout.astro";
-import BackLink from "../../components/BackLink.astro";
+import SectionLayout from "../../layouts/SectionLayout.astro";
 import Card from "../../components/Card/index.astro";
 import { SITE } from "../../site-config";
 
@@ -77,50 +76,48 @@ const formatDate = (iso: string) =>
 export const prerender = true;
 ---
 
-<Layout
-  title={`${SITE.author.fullName} - Playground`}
+<SectionLayout
+  title={`playground · ${SITE.author.fullName}`}
   description="A collection of experiments and creative explorations with different technologies."
+  heading="playground"
+  intro="Experiments with sprites, shaders, canvas, and motion."
+  meta={[`${projects.length} experiments`]}
+  width="wide"
 >
-  <main
-    class="w-screen flex flex-col justify-start items-start max-w-3xl mx-auto p-8 text-darkslate-50"
-  >
-    <BackLink href="/" class="mb-8" />
-    <h1 class="font-pixel text-4xl mb-4 text-darkslate-50">Playground</h1>
-    <div class="grid grid-cols-2 gap-4 w-full">
-      {
-        projects.map((project, i) => (
-          <Card
-            href={`/playground${project.slug}`}
-            height="h-auto"
-            colSpan="col-span-2 md:col-span-1"
-            arrowCorner={true}
-          >
-            <div class="flex flex-col gap-3 h-full">
-              <span class="text-3xs font-medium tabular-nums text-darkslate-400 tracking-widest">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h2 class="font-semibold text-lg leading-snug text-darkslate-50">
-                  {project.title}
-                </h2>
-                <p class="text-darkslate-300 text-sm mt-1">
-                  {project.description}
-                </p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
-                {project.tags.map((tag) => (
-                  <span class="text-3xs font-medium px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-300">
-                    {tag}
-                  </span>
-                ))}
-                <span class="ml-auto text-3xs font-medium tabular-nums text-darkslate-400 tracking-widest">
-                  {formatDate(project.date)}
-                </span>
-              </div>
+  <div class="grid grid-cols-2 gap-4 w-full">
+    {
+      projects.map((project, i) => (
+        <Card
+          href={`/playground${project.slug}`}
+          height="h-auto"
+          colSpan="col-span-2 md:col-span-1"
+          arrowCorner={true}
+        >
+          <div class="flex flex-col gap-3 h-full">
+            <span class="font-pixel text-3xs font-medium tabular-nums text-darkslate-300 tracking-widest">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <div>
+              <h2 class="font-pixel text-lg leading-snug text-darkslate-50">
+                {project.title}
+              </h2>
+              <p class="text-darkslate-300 text-sm mt-1">
+                {project.description}
+              </p>
             </div>
-          </Card>
-        ))
-      }
-    </div>
-  </main>
-</Layout>
+            <div class="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
+              {project.tags.map((tag) => (
+                <span class="font-pixel text-3xs px-2 py-0.5 border border-darkslate-400 text-darkslate-200">
+                  {tag}
+                </span>
+              ))}
+              <span class="ml-auto font-pixel text-3xs tabular-nums text-darkslate-300 tracking-widest">
+                {formatDate(project.date)}
+              </span>
+            </div>
+          </div>
+        </Card>
+      ))
+    }
+  </div>
+</SectionLayout>

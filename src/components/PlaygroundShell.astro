@@ -1,6 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import BackLink from "./BackLink.astro";
+import SiteHeader from "./site/SiteHeader.astro";
 
 interface Props {
   title: string;
@@ -13,7 +13,6 @@ const {
   title,
   description,
   scrollable = false,
-  floatingBack = false,
 } = Astro.props;
 
 const heightClass = scrollable ? "min-h-screen" : "h-screen";
@@ -22,18 +21,12 @@ const heightClass = scrollable ? "min-h-screen" : "h-screen";
 <Layout title={title} description={description}>
   <div
     class:list={[
-      "relative flex flex-col w-full p-4 overscroll-none",
+      "relative flex flex-col w-full overscroll-none",
       heightClass,
     ]}
   >
-    {
-      floatingBack ? (
-        <BackLink class="absolute left-4 top-4 z-20" />
-      ) : (
-        <BackLink />
-      )
-    }
-    <div class="flex-1 w-full flex justify-center items-center overflow-hidden">
+    <SiteHeader />
+    <div class="flex-1 w-full p-4 flex justify-center items-center overflow-hidden">
       <slot />
     </div>
   </div>
